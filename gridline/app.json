@@ -1,0 +1,11 @@
+{
+  "name": "Gridline",
+  "kind": "Productivity",
+  "hue": 168,
+  "order": 6,
+  "feature": true,
+  "tagline": "A spreadsheet engine in a browser tab",
+  "description": "A fast, calm spreadsheet over an invented project portfolio: a canvas grid that scrolls 100,000 rows, a formula engine with 119 function names and incremental dependency-graph recalculation, live charts, pivots, sparklines and conditional formats.",
+  "tech": ["Formula engine", "Dependency graph", "Canvas grid", "Pivot tables", "Zero dependencies"],
+  "added": "2026-11-29"
+}

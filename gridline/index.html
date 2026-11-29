@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gridline - a spreadsheet engine in a browser</title>
+<meta name="description" content="A fast spreadsheet over an invented project portfolio: 100,000-row canvas grid, formula engine with 115 functions and incremental recalculation, pivots, charts, sparklines and conditional formats. Zero dependencies.">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e7c66'/%3E%3Cpath d='M10 6v20M22 6v20M6 12h20M6 20h20' stroke='%23fff' stroke-opacity='.55' stroke-width='1.6'/%3E%3Crect x='11' y='13' width='10' height='6' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('gridline.theme');document.documentElement.dataset.theme=t==='dark'?'dark':'light'}catch(e){}</script>
+<link rel="stylesheet" href="css/gridline.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="top" id="top">
+    <div class="brand-gap" aria-hidden="true"></div>
+    <a class="brand" href="#" id="brand" aria-label="Gridline">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M10 6v20M22 6v20M6 12h20M6 20h20" class="logo-lines"/><rect x="11" y="13" width="10" height="6" rx="1.5" class="logo-cell"/></svg>
+      <b>Gridline</b>
+    </a>
+    <div class="doc"><span class="doc-title">FY27 Capital Portfolio</span><span class="doc-tag">invented data</span></div>
+    <div class="kpis" id="kpis" aria-label="Live portfolio figures"></div>
+    <div class="top-tools">
+      <button class="btn icon" id="btnChart" type="button" aria-pressed="false" title="Chart panel" aria-label="Chart panel"><svg viewBox="0 0 20 20"><path d="M4 16V9M9 16V4M14 16v-5M2.5 16.5h15"/></svg></button>
+      <button class="btn icon" id="btnPivot" type="button" aria-pressed="false" title="Pivot panel" aria-label="Pivot panel"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M8 8v9"/></svg></button>
+      <button class="btn icon" id="btnHelp" type="button" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.2"/><path d="M7.9 8a2.2 2.2 0 1 1 3 2c-.7.4-.9.8-.9 1.5M10 14.2v.1"/></svg></button>
+      <button class="btn icon" id="btnTheme" type="button" title="Light / dark theme" aria-label="Toggle theme"><svg viewBox="0 0 20 20" class="i-sun"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.8v1.7M10 15.5v1.7M2.8 10h1.7M15.5 10h1.7M4.9 4.9l1.2 1.2M13.9 13.9l1.2 1.2M15.1 4.9l-1.2 1.2M6.1 13.9l-1.2 1.2"/></svg><svg viewBox="0 0 20 20" class="i-moon"><path d="M16.5 11.6A6.8 6.8 0 0 1 8.4 3.5a6.8 6.8 0 1 0 8.1 8.1z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
+    <div class="tgroup">
+      <button class="btn icon" id="tUndo" type="button" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 20 20"><path d="M7 5L3.5 8.5 7 12M4 8.5h7.5a4 4 0 0 1 0 8H8"/></svg></button>
+      <button class="btn icon" id="tRedo" type="button" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 20 20"><path d="M13 5l3.500 3.500L13 12M16 8.500H8.500a4 4 0 0 0 0 8H12"/></svg></button>
+    </div>
+    <span class="sep"></span>
+    <div class="tgroup">
+      <button class="btn txt" data-nf="usd" type="button" title="Currency">$</button>
+      <button class="btn txt" data-nf="pct" type="button" title="Percent">%</button>
+      <button class="btn txt" data-nf="num" type="button" title="Number with separators">1,234</button>
+      <button class="btn txt" data-nf="date" type="button" title="Date">Date</button>
+      <button class="btn txt" data-nf="general" type="button" title="Automatic number format">Auto</button>
+    </div>
+    <span class="sep"></span>
+    <div class="tgroup">
+      <button class="btn icon" id="tBold" type="button" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
+      <button class="btn icon" data-al="l" type="button" title="Align left" aria-label="Align left"><svg viewBox="0 0 20 20"><path d="M3 5h14M3 9h9M3 13h14M3 17h9"/></svg></button>
+      <button class="btn icon" data-al="c" type="button" title="Align centre" aria-label="Align centre"><svg viewBox="0 0 20 20"><path d="M3 5h14M5.500 9h9M3 13h14M5.500 17h9"/></svg></button>
+      <button class="btn icon" data-al="r" type="button" title="Align right" aria-label="Align right"><svg viewBox="0 0 20 20"><path d="M3 5h14M8 9h9M3 13h14M8 17h9"/></svg></button>
+      <button class="btn icon" id="tFill" type="button" title="Fill colour" aria-label="Fill colour" aria-haspopup="menu"><svg viewBox="0 0 20 20"><path d="M4 11l5.500-6.500L15 10l-5.500 6.500zM16.500 13.500c0 1-.7 1.800-1.500 1.800s-1.500-.8-1.500-1.800c0-.9 1.500-2.700 1.500-2.700s1.500 1.800 1.500 2.700z"/></svg></button>
+    </div>
+    <span class="sep"></span>
+    <div class="tgroup">
+      <button class="btn txt wide" id="tCf" type="button" aria-haspopup="menu"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M3 8h14M3 13h8" /></svg>Conditional</button>
+      <button class="btn txt wide" id="tSpark" type="button" title="Insert a sparkline for the selected row range"><svg viewBox="0 0 20 20"><path d="M2.500 14l4-5 3 3 4-7 3.500 5"/></svg>Sparkline</button>
+    </div>
+    <span class="sep"></span>
+    <div class="tgroup">
+      <button class="btn txt wide" id="tImport" type="button" title="Import CSV into the sheet at the selected cell"><svg viewBox="0 0 20 20"><path d="M10 3v10M6 9.500l4 4 4-4M4 16.500h12"/></svg>Import</button>
+      <button class="btn txt wide" id="tExport" type="button" title="Export the sheet as CSV"><svg viewBox="0 0 20 20"><path d="M10 13V3M6 6.500l4-4 4 4M4 16.500h12"/></svg>Export</button>
+      <input type="file" id="fileCsv" accept=".csv,.tsv,.txt,text/csv" hidden>
+    </div>
+  </div>
+
+  <div class="fbar" id="fbar">
+    <input class="namebox" id="nameBox" type="text" spellcheck="false" autocomplete="off" aria-label="Name box: cell or range" value="A1">
+    <span class="fx" aria-hidden="true">fx</span>
+    <div class="fwrap" id="fWrap"><div class="mirror" id="fMirror" aria-hidden="true"></div><input id="fInput" type="text" spellcheck="false" autocomplete="off" aria-label="Formula bar" placeholder="Type a value or a formula such as =SUM(F2:F41)"></div>
+    <span class="preview" id="fPreview" hidden></span>
+    <div class="fbtns" id="fBtns" hidden><button class="btn icon ok" id="fOk" type="button" aria-label="Accept"><svg viewBox="0 0 20 20"><path d="M4.500 10.500l3.500 3.500 7.500-8"/></svg></button><button class="btn icon no" id="fNo" type="button" aria-label="Cancel"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  </div>
+
+  <main class="main" id="main">
+    <section class="gridwrap" id="gridWrap" aria-label="Spreadsheet grid">
+      <div class="scroller" id="scroller" tabindex="0" role="grid" aria-label="Cells. Arrow keys move, type to edit, F2 edits, question mark shows shortcuts.">
+        <canvas id="gridCanvas"></canvas>
+        <div class="spacer" id="spacer"></div>
+      </div>
+      <div class="cell-editor" id="cellEditor" hidden><div class="mirror" id="cMirror" aria-hidden="true"></div><input id="cInput" type="text" spellcheck="false" autocomplete="off" aria-label="Cell editor"></div>
+      <ul class="ac" id="ac" role="listbox" hidden></ul>
+      <div class="hint" id="hint" hidden></div>
+      <div class="loading" id="loading" hidden><div class="spin"></div><span id="loadingText">Generating 100,000 rows</span></div>
+    </section>
+    <aside class="panel" id="panel" aria-label="Chart and pivot" hidden>
+      <div class="ptabs" role="tablist"><button type="button" role="tab" id="tabChart" aria-selected="true">Chart</button><button type="button" role="tab" id="tabPivot" aria-selected="false">Pivot</button><button class="btn icon close" id="panelClose" type="button" aria-label="Close panel"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+      <div class="pbody" id="panelChart"></div>
+      <div class="pbody" id="panelPivot" hidden></div>
+    </aside>
+  </main>
+
+  <footer class="bottom" id="bottom">
+    <nav class="tabs" id="tabs" aria-label="Sheets"></nav>
+    <div class="status" id="status" role="status" aria-live="off"><span id="stSel"></span><span id="stCalc"></span><span id="stFps"></span></div>
+  </footer>
+</div>
+
+<div class="menu" id="menu" hidden role="menu"></div>
+<div class="sr" id="sr" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="overlay" id="help" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="card-head"><h2 id="helpTitle">Keyboard &amp; formulas</h2><button class="btn icon" id="helpClose" type="button" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+    <div class="card-body" id="helpBody"></div>
+  </div>
+</div>
+
+<script src="js/engine/refs.js"></script>
+<script src="js/engine/fmt.js"></script>
+<script src="js/engine/values.js"></script>
+<script src="js/engine/formula.js"></script>
+<script src="js/engine/functions.js"></script>
+<script src="js/engine/evaluator.js"></script>
+<script src="js/engine/csv.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/pivot.js"></script>
+<script src="js/engine/data.js"></script>
+<script src="js/ui/theme.js"></script>
+<script src="js/ui/chart.js"></script>
+<script src="js/ui/grid.js"></script>
+<script src="js/ui/editor.js"></script>
+<script src="js/ui/panels.js"></script>
+<script src="js/ui/app.js"></script>
+<script>Gridline.app.start();</script>
+<script src="../assets/showcase-nav.js" data-pos="top-left" data-offset="12,10" data-offset-mobile="6,8"></script>
+</body>
+</html>
