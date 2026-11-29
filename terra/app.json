@@ -1,0 +1,18 @@
+{
+  "name": "Terra",
+  "kind": "Visual",
+  "hue": 205,
+  "order": 9,
+  "feature": true,
+  "tagline": "Every seed is a new world",
+  "description": "A procedural planet generator: plate tectonics, erosion, river networks, climate and biomes computed in a Web Worker, drawn with hand-written WebGL2 shaders. Spin it, zoom down to the ground, click anywhere for a twelve-month climate chart, and step through the seasons.",
+  "tech": [
+    "WebGL2",
+    "GLSL",
+    "Plate tectonics",
+    "Hydrology",
+    "Climate model",
+    "Web Workers"
+  ],
+  "added": "2026-11-29"
+}

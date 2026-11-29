@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TERRA - every seed is a new world</title>
+<meta name="description" content="A procedural planet generator: plate tectonics, erosion, rivers, climate and biomes computed in a Web Worker and rendered in WebGL2 with hand-written shaders. Spin it, zoom to the ground, click anywhere for its climate.">
+<meta name="theme-color" content="#04060a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2305080d'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e8b46a' stroke-width='1.6'/%3E%3Cpath d='M7 16h18M16 7c4 3 4 15 0 18M16 7c-4 3-4 15 0 18' fill='none' stroke='%23e8b46a' stroke-width='1.1' opacity='.7'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="booting">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5M12 16.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-24 12 12)" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="m0" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 14c3-1 4 2 7 1s3-4 7-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="m1" viewBox="0 0 24 24"><path d="M3 18l5-8 3 4 3-6 7 10z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="m2" viewBox="0 0 24 24"><path d="M10 4v10.5a3.5 3.5 0 1 0 4 0V4a2 2 0 0 0-4 0z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="m3" viewBox="0 0 24 24"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.700 12 3.500 12 3.500z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="m4" viewBox="0 0 24 24"><path d="M12 20V10M12 14c-4 0-6-2-6-5 4 0 6 2 6 5zM12 11c3 0 5-1.800 5-4.500-3.500 0-5 1.800-5 4.500z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+    <symbol id="m5" viewBox="0 0 24 24"><path d="M4 9l5-3 6 2 5-2v10l-5 2-6-2-5 3z M9 6v10M15 8v10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="m6" viewBox="0 0 24 24"><path d="M4 6c5 0 3 6 7 6s2 6 9 6M12 12c3-1 5-4 8-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<canvas id="gl" aria-label="Interactive 3D view of the generated planet. Drag to orbit, scroll to zoom, click for climate."></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<div class="fallback" id="fallback" hidden role="alert">
+  <div>
+    <h2>TERRA needs WebGL 2</h2>
+    <p>This browser could not create a WebGL 2 context, so the planet cannot be drawn. Try a current version of Chrome, Edge, Firefox or Safari with hardware acceleration enabled.</p>
+    <p class="dim">The generator itself still works: open <code>tests/</code> in Node to run the planet engine without a screen.</p>
+  </div>
+</div>
+
+<div class="boot" id="boot" role="status" aria-live="polite">
+  <div class="boot-mark"><svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="1"/><ellipse cx="32" cy="32" rx="22" ry="8" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/><ellipse cx="32" cy="32" rx="8" ry="22" fill="none" stroke="currentColor" stroke-width=".8" opacity=".6"/></svg></div>
+  <h1>TERRA</h1>
+  <p class="boot-phase mono" id="bootPhase">Casting plates</p>
+  <div class="bar"><i id="bootBar"></i></div>
+</div>
+
+<header class="mast" id="mast">
+  <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-orbit"/></svg><b>TERRA</b></div>
+  <div class="world">
+    <h2 id="planetName">&nbsp;</h2>
+    <p class="mono" id="planetMeta"></p>
+  </div>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <button class="ibtn" id="btnPanel" type="button" title="World settings" aria-label="World settings" aria-controls="panel" aria-expanded="true"><svg><use href="#i-sliders"/></svg></button>
+  <button class="ibtn" id="btnGallery" type="button" title="Gallery of curated seeds (G)" aria-label="Open the gallery"><svg><use href="#i-grid"/></svg></button>
+  <button class="ibtn" id="btnHome" type="button" title="Fly to the main continent (F)" aria-label="Fly home"><svg><use href="#i-home"/></svg></button>
+  <button class="ibtn" id="btnShare" type="button" title="Copy a link to this world (S)" aria-label="Copy link to this world"><svg><use href="#i-link"/></svg></button>
+  <button class="ibtn" id="btnHide" type="button" title="Hide the interface (H)" aria-label="Hide the interface"><svg><use href="#i-eye"/></svg></button>
+  <button class="ibtn" id="btnHelp" type="button" title="Help and shortcuts (?)" aria-label="Help and shortcuts"><svg><use href="#i-help"/></svg></button>
+</div>
+
+<aside class="panel" id="panel" aria-label="World settings"></aside>
+
+<aside class="card" id="card" hidden aria-label="Selected location"></aside>
+<div class="marker" id="marker" hidden aria-hidden="true"></div>
+
+<div class="dock" id="dock">
+  <div class="months" id="months" role="radiogroup" aria-label="Month"></div>
+  <nav class="modes" id="modes" role="radiogroup" aria-label="View mode"></nav>
+</div>
+
+<div class="progress" id="progress" hidden role="status" aria-live="polite"><span class="mono" id="progLabel">Generating</span><div class="bar"><i id="progBar"></i></div></div>
+
+<div class="side-br">
+  <div class="legend" id="legend" hidden></div>
+  <div class="hud mono" id="hud" aria-hidden="true"></div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<section class="overlay" id="gallery" hidden aria-label="Gallery of worlds">
+  <div class="sheet">
+    <header><div><h3>Gallery</h3><p>Curated seeds, each with its own settings. Thumbnails are generated live at draft quality.</p></div><button class="ibtn" data-close type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+    <div class="grid" id="galleryGrid"></div>
+  </div>
+</section>
+
+<section class="overlay" id="help" hidden aria-label="Help">
+  <div class="sheet narrow">
+    <header><div><h3>How to read a world</h3><p>Every seed is deterministic: the same seed and settings always give the same planet.</p></div><button class="ibtn" data-close type="button" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
+    <div class="helpbody" id="helpBody"></div>
+  </div>
+</section>
+
+<script src="js/engine.js"></script>
+<script src="js/shaders.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+<script>Terra.start();</script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-left" data-offset="14,14" data-offset-mobile="none" data-pos-mobile="none"></script>
+</body>
+</html>
