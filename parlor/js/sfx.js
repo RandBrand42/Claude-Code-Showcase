@@ -13,10 +13,10 @@
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.on = s.on !== false; S.vol = typeof s.vol === 'number' ? Math.min(1, Math.max(0, s.vol)) : 0.8; } } catch (e) { /* storage unavailable */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, vol: S.vol })); } catch (e) { /* ignore */ } };
 
-  function init() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ctx = new AC();
+  function init(inject) {
+    if (ctx && !inject) { if (ctx.state === 'suspended') ctx.resume(); return true; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC && !inject) return false;
+    ctx = inject || new AC();
     master = ctx.createGain(); master.gain.value = S.on ? S.vol : 0;
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
     dry = ctx.createGain(); wet = ctx.createGain(); wet.gain.value = 0.22;
@@ -24,7 +24,9 @@
     const d1 = ctx.createDelay(1), d2 = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
     d1.delayTime.value = 0.071; d2.delayTime.value = 0.113; fb.gain.value = 0.38; lp.type = 'lowpass'; lp.frequency.value = 2800;
     wet.connect(d1); wet.connect(d2); d1.connect(lp); d2.connect(lp); lp.connect(fb); fb.connect(d1); fb.connect(d2);
-    dry.connect(comp); lp.connect(comp); comp.connect(master); master.connect(ctx.destination);
+    // compressor -> make-up gain -> brick-wall limiter, so effects are satisfying but can never clip
+    const mk = ctx.createGain(); mk.gain.value = 3.2; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
+    dry.connect(comp); lp.connect(comp); comp.connect(mk); mk.connect(lim); lim.connect(master); master.connect(ctx.destination);
     const n = ctx.sampleRate * 1.5; noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
     S.ready = true; return true;
   }
@@ -52,17 +54,19 @@
   const X = {
     state: S, init, tone, noise, midi, bell,
     get ctx() { return ctx; },
+    /** test hook: build the audio graph on an OfflineAudioContext so every sound can be rendered and measured without speakers */
+    initWith(c) { return init(c); },
     setOn(on) { S.on = !!on; if (master) master.gain.setTargetAtTime(S.on ? S.vol : 0, ctx.currentTime, 0.02); save(); },
     setVol(v) { S.vol = Math.min(1, Math.max(0, v)); if (master && S.on) master.gain.setTargetAtTime(S.vol, ctx.currentTime, 0.02); save(); },
 
     /* ---------------- interface ---------------- */
-    click() { tone(1500, 0.04, 'square', 0.04); tone(900, 0.05, 'sine', 0.06); },
-    tick(p) { tone(1800 * (p || 1), 0.03, 'triangle', 0.05); },
+    click() { tone(1500, 0.04, 'square', 0.07); tone(900, 0.05, 'sine', 0.11); },
+    tick(p) { tone(1800 * (p || 1), 0.04, 'triangle', 0.09); tone(900 * (p || 1), 0.03, 'sine', 0.05); },
     deny() { tone(180, 0.16, 'sawtooth', 0.07, 0, 120); },
     /* ---------------- cards ---------------- */
-    deal() { noise(0.09, 'bandpass', 2600, 0.8, 0.12, 0, 1400); noise(0.03, 'highpass', 5000, 0.5, 0.05, 0.02); },
+    deal() { noise(0.09, 'bandpass', 2600, 0.8, 0.2, 0, 1400); noise(0.03, 'highpass', 5000, 0.5, 0.08, 0.02); },
     flip() { noise(0.07, 'highpass', 3500, 0.6, 0.11, 0, 6500); tone(220, 0.04, 'sine', 0.04); },
-    place() { noise(0.06, 'lowpass', 900, 0.7, 0.2); tone(140, 0.07, 'sine', 0.12, 0, 90); },
+    place() { noise(0.06, 'lowpass', 900, 0.7, 0.3); tone(140, 0.07, 'sine', 0.2, 0, 90); },
     shuffle(n) { for (let i = 0; i < (n || 10); i++) noise(0.07, 'bandpass', 2000 + Math.random() * 1800, 0.7, 0.07 + Math.random() * 0.05, i * 0.055 + Math.random() * 0.02, 1200); },
     chip() { [2400, 3100, 4300].forEach((f, i) => tone(f, 0.09 - i * 0.015, 'sine', 0.07, i * 0.008)); noise(0.02, 'highpass', 6000, 0.5, 0.07); },
     chips(n) { for (let i = 0; i < (n || 3); i++) { const w = i * 0.055 + Math.random() * 0.015; [2300 + i * 120, 3000, 4100].forEach((f, k) => tone(f, 0.08, 'sine', 0.05, w + k * 0.006)); noise(0.02, 'highpass', 6000, 0.5, 0.05, w); } },
@@ -77,27 +81,27 @@
     bust() { tone(110, 0.4, 'sawtooth', 0.09, 0, 55); noise(0.3, 'lowpass', 600, 1, 0.12, 0, 120); },
     blackjack() { [0, 4, 7, 12, 7, 12, 16].forEach((n, i) => { tone(midi(64 + n), 0.3, 'square', 0.05, i * 0.08, null, 0.3); tone(midi(52 + n), 0.3, 'triangle', 0.08, i * 0.08); }); bell(midi(88), 0.08, 0.6); },
     /* ---------------- chess ---------------- */
-    move() { tone(190, 0.1, 'sine', 0.22, 0, 95); noise(0.05, 'bandpass', 1600, 1.2, 0.12); },
+    move(w) { tone(190, 0.1, 'sine', 0.36, w || 0, 95); noise(0.05, 'bandpass', 1600, 1.2, 0.2, w || 0); },
     capture() { tone(150, 0.15, 'sine', 0.3, 0, 70); noise(0.09, 'bandpass', 1200, 1, 0.22); tone(1100, 0.05, 'triangle', 0.05, 0.01); },
-    castle() { this.move(); setTimeout(() => this.move(), 120); },
+    castle() { this.move(0); this.move(0.13); },
     check() { tone(880, 0.18, 'square', 0.05); tone(1320, 0.25, 'square', 0.05, 0.1, null, 0.3); },
     mate() { [0, -5, -9, -12].forEach((n, i) => { tone(midi(72 + n), 0.7, 'triangle', 0.12, i * 0.18, null, 0.5); tone(midi(48 + n), 0.8, 'sine', 0.12, i * 0.18); }); },
     promote() { [0, 4, 7, 12, 16].forEach((n, i) => tone(midi(72 + n), 0.25, 'triangle', 0.06, i * 0.05, null, 0.4)); },
     draw() { tone(midi(60), 0.4, 'triangle', 0.08); tone(midi(67), 0.5, 'triangle', 0.08, 0.2); },
     /* ---------------- checkers ---------------- */
-    slide() { tone(260, 0.07, 'sine', 0.16, 0, 150); noise(0.05, 'lowpass', 1400, 0.8, 0.1); },
+    slide() { tone(260, 0.07, 'sine', 0.26, 0, 150); noise(0.05, 'lowpass', 1400, 0.8, 0.16); },
     jump(n) { for (let i = 0; i < (n || 1); i++) { tone(300 + i * 70, 0.1, 'sine', 0.2, i * 0.13, 140); noise(0.08, 'bandpass', 1500, 1, 0.16, i * 0.13); tone(1700 + i * 200, 0.07, 'triangle', 0.05, i * 0.13 + 0.02); } },
     crown() { [0, 7, 12].forEach((n, i) => bell(midi(76 + n), 0.06, i * 0.09, 0.9)); },
     /* ---------------- poker ---------------- */
     bet() { this.chips(2 + Math.floor(Math.random() * 3)); },
-    fold() { noise(0.18, 'bandpass', 2500, 0.6, 0.1, 0, 800); },
+    fold() { noise(0.18, 'bandpass', 2500, 0.6, 0.18, 0, 800); },
     allin() { this.chips(10); tone(midi(48), 0.6, 'sawtooth', 0.05, 0, midi(60), 0.2); },
     check_() { tone(240, 0.05, 'sine', 0.2, 0, 160); tone(240, 0.05, 'sine', 0.16, 0.09, 160); },
     /* ---------------- solitaire ---------------- */
     foundation(i) { bell(midi(72 + (i || 0) * 2), 0.07, 0, 0.9); noise(0.04, 'highpass', 4000, 0.5, 0.05); },
-    cascade() { tone(midi(84 + Math.floor(Math.random() * 8)), 0.12, 'sine', 0.03, 0, null, 0.4); },
+    cascade() { tone(midi(84 + Math.floor(Math.random() * 8)), 0.16, 'sine', 0.07, 0, null, 0.4); },
     /* ---------------- slots ---------------- */
-    reelStop(i) { tone(120, 0.12, 'sine', 0.28, 0, 70); noise(0.05, 'lowpass', 700, 1, 0.16); tone(900 + i * 60, 0.05, 'triangle', 0.03); },
+    reelStop(i) { tone(120, 0.12, 'sine', 0.4, 0, 70); noise(0.05, 'lowpass', 700, 1, 0.24); tone(900 + i * 60, 0.05, 'triangle', 0.05); },
     scatter(n) { bell(midi(79 + (n || 1) * 2), 0.1, 0, 1.2); tone(midi(55), 0.3, 'sawtooth', 0.03, 0, midi(67)); },
     orb(n) { bell(midi(67 + Math.min(18, (n || 0))), 0.1, 0, 1); tone(midi(79 + Math.min(12, n || 0)), 0.2, 'sine', 0.05, 0.02, null, 0.4); },
     wild() { [0, 7, 12, 19].forEach((n, i) => tone(midi(72 + n), 0.18, 'triangle', 0.07, i * 0.05, null, 0.4)); },
@@ -109,6 +113,10 @@
       [0, 4, 7, 12, 16, 19, 24, 28, 31, 36].forEach((n, i) => { tone(midi(52 + n), 0.5, 'sawtooth', 0.04, i * 0.09, null, 0.5); tone(midi(64 + n), 0.5, 'triangle', 0.06, i * 0.09); });
       this.gong(); this.coins(Math.round(60 * mult), 2.5 * mult);
     },
+    spin() { noise(0.55, 'bandpass', 500, 0.9, 0.16, 0, 2600); tone(110, 0.5, 'triangle', 0.08, 0, 260); },
+    riser(d) { const dd = d || 1; tone(200, dd, 'sawtooth', 0.035, 0, 1400, 0.3, dd * 0.8); tone(400, dd, 'sine', 0.05, 0, 2000); noise(dd, 'highpass', 1500, 0.5, 0.03, 0, 6000); },
+    swoosh() { noise(0.35, 'bandpass', 3000, 0.8, 0.1, 0, 600); },
+    thud() { tone(70, 0.4, 'sine', 0.35, 0, 38); noise(0.2, 'lowpass', 300, 1, 0.2); },
     /** looping sounds return a stop() function */
     reelLoop() { if (!ctx || !S.on) return () => {}; let alive = true, i = 0; const id = setInterval(() => { if (!alive) return; tone(260 + (i++ % 5) * 14, 0.04, 'square', 0.02); noise(0.03, 'bandpass', 900, 1, 0.03); }, 55); return () => { alive = false; clearInterval(id); }; },
     holdLoop() {
