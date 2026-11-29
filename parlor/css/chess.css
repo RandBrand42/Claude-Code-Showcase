@@ -56,4 +56,4 @@
 .cpuz button span { color: var(--ink3); font-size: 12px; }
 .chess .viewing { color: var(--brass2); font: 600 13px var(--ui); }
 
-@media (max-width: 1000px) { .g-chess { --sq: min(11.6vw, 66px); } .chess { grid-template-columns: 1fr; justify-items: center; } .cpanel { width: min(100%, 560px); } .cboard-wrap { max-width: 100%; } .board { border-width: 8px; } }
+@media (max-width: 1000px) { .g-chess { --sq: min(calc((100vw - 80px) / 8), 66px); } .chess { grid-template-columns: 1fr; justify-items: center; } .cpanel { width: min(100%, 560px); } .cboard-wrap { max-width: 100%; } .board { border-width: 8px; } }

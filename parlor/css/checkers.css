@@ -26,4 +26,4 @@
 .ckstatus { font: 700 20px var(--display); min-height: 28px; } .ckstatus small { display: block; font: 400 13px var(--ui); color: var(--ink2); margin-top: 2px; }
 .ckmoves { max-height: 220px; overflow: auto; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 1px 4px; font: 14px var(--mono); }
 .ckmoves .no { color: var(--ink3); text-align: right; padding: 3px 4px; } .ckmoves span.m { padding: 3px 7px; } .ckmoves span.last { background: rgba(231, 184, 106, .25); color: var(--brass2); border-radius: 6px; }
-@media (max-width: 1000px) { .g-checkers { --sq: min(11.4vw, 64px); } .checkers { grid-template-columns: 1fr; justify-items: center; } .ckpanel { width: min(100%, 560px); } .ckboard { border-width: 8px; } }
+@media (max-width: 1000px) { .g-checkers { --sq: min(calc((100vw - 74px) / 8), 64px); } .checkers { grid-template-columns: 1fr; justify-items: center; } .ckpanel { width: min(100%, 560px); } .ckboard { border-width: 8px; } }

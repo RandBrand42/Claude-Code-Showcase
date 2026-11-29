@@ -24,4 +24,5 @@
 .pside { display: flex; flex-direction: column; gap: 12px; } .pside .panel { padding: 14px 16px; }
 .plog { max-height: 240px; overflow: auto; font: 12.5px/1.55 var(--ui); color: var(--ink2); } .plog p { margin: 0 0 3px; } .plog b { color: var(--ink); }
 .odds { font: 600 13px var(--ui); color: #9ccaff; min-height: 38px; }
+@media (max-width: 560px) { .ptable { grid-template-columns: 78px 1fr 78px; padding: 8px 6px; } .plate .nm span { display: none; } .plate { padding: 3px 8px 3px 3px; gap: 6px; } .plate .nm { font-size: 11px; } .av { width: 26px; height: 26px; font-size: 12px; } .seat.s-left, .seat.s-right { align-self: center; } }
 @media (max-width: 980px) { .pk { grid-template-columns: 1fr; } .ptable { border-width: 9px; border-radius: 26px; grid-template-columns: minmax(70px, 1fr) minmax(0, 2.4fr) minmax(70px, 1fr); } .plate { padding: 4px 10px 4px 4px; } .plate .nm { font-size: 11.5px; } .av { width: 30px; height: 30px; font-size: 13px; } }

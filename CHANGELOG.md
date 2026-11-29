@@ -1,5 +1,15 @@
 # Changelog
 
+## Round 4 - Parlor and a regression gate
+
+| Area | Change | Evidence |
+|---|---|---|
+| **Suite** | New **`npm test`** (`tools/smoke.mjs`): opens every app in headless Edge (must log 0 console errors) and runs every unit-test file; `--quick` skips the browser step. | First run caught a brittle Orbital assertion (random debris count compared with a fixed threshold); fixed |
+| **Parlor (new app)** | Six games in one room: **Chess** (own engine in a Web Worker, 7 levels, eval bar and graph, openings, hints, review, 10 engine-verified mate puzzles, 3D tilt), **Checkers**, **Blackjack** (basic-strategy hint), **Texas hold'em** (side pots, 3 AI styles, odds helper), **Klondike solitaire** (drag and drop, undo, cascade) and **Lantern Link**, an original Hold & Spin / Free Games / progressive-jackpot slot. Play credits only; 45 synthesized sounds. | Perft matches published tables (chess to depth 5, checkers to depth 6); blackjack simulated edge 0.45%; poker frequencies match published odds; slot RTP about 92% over 3M simulated rounds; 7 test files, 45/45 sounds measured offline; every game driven with real mouse events at desktop and phone width |
+| **Parlor** | Bugs found and fixed while building it: blackjack action buttons drawn before the input flag was set; seat class `.top` colliding with the header; card-size variable on the card overriding table sizes; slot maths first had 53% of its return in jackpots; audio first too quiet (two sounds near-silent) until measured. | See Parlor README |
+
+**Not verified:** how any sound *sounds*; Safari / Firefox / real touch devices; chess strength against other engines; the slot was not reviewed for any real-money regulation (it must not be used as one).
+
 ## Batch A - performance, polish and navigation
 
 Reported after testing the hosted build.

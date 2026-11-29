@@ -1,0 +1,11 @@
+{
+  "name": "Parlor",
+  "kind": "Games",
+  "hue": 38,
+  "order": 5,
+  "feature": true,
+  "tagline": "Six games, one room",
+  "description": "Chess with a from-scratch engine, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot machine with progressive jackpots. All synthesized sound, play credits only.",
+  "tech": ["Chess engine", "Web Audio", "Game AI", "Canvas", "Web Workers"],
+  "added": "2026-11-29"
+}

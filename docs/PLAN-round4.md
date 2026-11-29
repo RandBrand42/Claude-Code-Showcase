@@ -3,6 +3,11 @@
 Written 2026-11-29 by Claude Opus 5.5 for implementation by Claude Sonnet 5.5 (High effort). Work top to bottom.
 Commit and push after each numbered item, so a stop at any point leaves a working, documented suite.
 
+## Status (updated after implementation)
+
+- **A1 done** (`npm test`). A2 to A8 not yet started.
+- **B1 expanded and done as "Parlor"**: the chess app became a six-game room (chess, checkers, blackjack, poker, solitaire, slots) at the user's request. B2 to B6 (Gridline, Kernel, Loom, Terra, Aether) are still planned.
+
 ## Ground rules (unchanged from earlier rounds)
 
 - Zero dependencies, no build step, classic `<script>` tags (so `file://` works), one global namespace per app.

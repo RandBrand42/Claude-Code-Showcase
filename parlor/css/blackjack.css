@@ -36,4 +36,5 @@
 .hintline { min-height: 22px; font: 600 13px var(--ui); color: #9ccaff; text-align: center; }
 .pc.flying { animation: dealin .45s var(--ease) both; --fx: 220px; --fy: -150px; }
 .fly-chip { position: fixed; z-index: 70; pointer-events: none; }
+@media (max-width: 560px) { .felt .arc { display: none; } }
 @media (max-width: 980px) { .bj { grid-template-columns: 1fr; } .bjtable { min-height: 0; } .felt { border-width: 9px; border-radius: 20px; } }

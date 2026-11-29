@@ -8,15 +8,15 @@ window.SHOWCASE_REGISTRY = {
   "stats": [
     [
       "apps",
-      9
+      10
     ],
     [
       "source files",
-      111
+      147
     ],
     [
       "lines of code",
-      26691
+      30115
     ],
     [
       "runtime dependencies",
@@ -24,6 +24,27 @@ window.SHOWCASE_REGISTRY = {
     ]
   ],
   "apps": [
+    {
+      "id": "parlor",
+      "name": "Parlor",
+      "kind": "Games",
+      "tagline": "Six games, one room",
+      "description": "Chess with a from-scratch engine, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot machine with progressive jackpots. All synthesized sound, play credits only.",
+      "tech": [
+        "Chess engine",
+        "Web Audio",
+        "Game AI",
+        "Canvas",
+        "Web Workers"
+      ],
+      "hue": 38,
+      "order": 5,
+      "feature": true,
+      "image": "assets/thumbs/parlor.webp",
+      "readme": true,
+      "files": 35,
+      "lines": 3140
+    },
     {
       "id": "fluxfield",
       "name": "Fluxfield",
@@ -201,8 +222,8 @@ window.SHOWCASE_REGISTRY = {
       "feature": false,
       "image": "assets/thumbs/atmos.webp",
       "readme": true,
-      "files": 10,
-      "lines": 1782
+      "files": 11,
+      "lines": 2066
     }
   ]
 };

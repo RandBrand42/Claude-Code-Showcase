@@ -1,22 +1,22 @@
 # Claude Code Showcase
 
-### Nine interactive apps. Written by hand. Built in one session. Zero dependencies.
+### Ten interactive apps. Written by hand. Zero runtime dependencies.
 
-A fluid-dynamics instrument that paints with light. A neural network you can watch think. A synthesizer and drum
+A game room with a chess engine, checkers, blackjack, poker, solitaire and a slot machine. A fluid-dynamics instrument that paints with light. A neural network you can watch think. A synthesizer and drum
 machine made of math. A gravity simulator you can rewind. A notebook whose notes grow into a galaxy. A laser puzzle
 game. A fractal you can fall into forever. A weather app whose sky is the interface. An analytics cockpit for a
 company that does not exist.
 
-Every one of them is plain HTML, CSS and JavaScript. **No frameworks. No libraries. No build step. No network
-requests. No logins.** Double-click a file and it runs.
+Every one of them is plain HTML, CSS and JavaScript. **No frameworks. No libraries. No build step. No logins.** Double-click a file and it runs. Almost everything works
+offline; the two labelled exceptions are Atmos (live weather, alerts and local news) and the optional Mnemo folder sync.
 
 | | |
 |---|---|
-| **Apps** | 9 |
+| **Apps** | 10 |
 | **Source files** | 97 (HTML, CSS, JS) |
 | **Lines of code** | about 24,000 |
 | **Runtime dependencies** | 0 |
-| **External network requests** | 0 |
+| **External network requests** | 0, except Atmos (live weather and news) and Mnemo (optional folder sync) |
 | **Data** | 100% fictional or procedurally generated |
 
 > **Start here:** open [`index.html`](index.html) in this folder. It is a gallery that launches every app.
@@ -30,6 +30,7 @@ requests. No logins.** Double-click a file and it runs.
 **For everyone**
 1. [Quick start](#1-quick-start)
 2. [Meet the apps](#2-meet-the-apps)
+   - [Parlor](#parlor---six-games-one-room) - chess engine, checkers, blackjack, poker, solitaire and a Hold & Spin slot
    - [Fluxfield](#fluxfield---liquid-light) - GPU fluid and light instrument
    - [Neuron Forge](#neuron-forge---watch-a-network-learn) - a neural network that learns in front of you
    - [Resonance](#resonance---a-studio-made-of-math) - synth, drum machine and sequencer
@@ -86,6 +87,32 @@ gesture. Node 22 is needed only to run the unit tests and the test harness.
 
 Each section has a plain-language pitch, "try this first", and an "under the hood" line for the technical reader.
 Each app also has its own detailed `README.md`.
+
+### Parlor - six games, one room
+
+![Parlor](parlor/screenshots/hero.png)
+
+**The pitch.** A game room in your browser. Play chess against an engine written from scratch, with an evaluation bar,
+hints, review mode and verified mate puzzles; checkers with animated multi-jumps; blackjack with a basic-strategy
+hint; Texas hold'em against three computer opponents; Klondike solitaire with the classic victory cascade; and
+*Lantern Link*, a slot machine with Hold & Spin, Free Games with doubled wilds and four progressive jackpots. Every
+sound is synthesized. Everything uses **play credits only**: no real money, no purchases.
+
+**Try this first.** Open **Slots** and press the spin button (or `Space`); open **Info** to see the honest return
+numbers. Then try **Chess** on level 5 with the hint button, or **Blackjack** with the strategy hint switched on.
+
+**Under the hood.** Each game is a pure, unit-tested core plus a table that animates it. The chess engine matches the
+published move-count tables (4,865,609 positions at depth 5 from the start); the checkers engine matches its published
+counts; the blackjack table's simulated house edge is 0.45% (textbook for its rules); the poker evaluator reproduces
+the published seven-card odds; the slot's maths was tuned by simulating millions of spins (about 92% return). All 45
+sounds are rendered offline and measured. About 3,100 dense lines.
+
+> **Honest caveat:** nobody has listened to the sounds (levels are measured, not judged by ear), and the slot is an
+> original game in a familiar style; a real gambling product would need legal and regulatory review.
+
+[Full README](parlor/README.md) | [Launch](parlor/index.html)
+
+---
 
 ### Fluxfield - liquid light
 
@@ -347,6 +374,7 @@ Every app folder follows the same shape: `index.html`, `css/`, `js/`, `screensho
 | Prism | click / tap rotates, `H` hint, `Ctrl+Z` undo, `?` help; "Dark Side look" button on the title and pause menu |
 | Infinitum | `T` tour, `P` palette, `J` Julia, `?` help |
 | Atmos | `C` city, `D` scenes, `Space` time-lapse, `?` help |
+| Parlor | `Space` spins the slot; `F` / `C` fold / call at poker; `Ctrl+Z` undo, `H` hint in solitaire; arrow keys review a chess game |
 | Meridian | `g` then `o/r/g/f/p/l` navigates, `T` theme, `Ctrl+K` palette, `?` help |
 
 ---
