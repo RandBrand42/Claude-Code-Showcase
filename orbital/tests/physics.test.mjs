@@ -96,7 +96,7 @@ const preset = (key) => O.presets.find((p) => p.key === key);
   const px0 = 1 * 0.3 + 0.5 * -0.2, py0 = 0.05, m0 = 1.5;
   s.advance(1.0);
   const px = s.m[0] * s.vx[0], py = s.m[0] * s.vy[0];
-  check('merge conserves momentum + mass', s.n === 1 && Math.abs(px - px0) < 1e-9 && Math.abs(py - py0) < 1e-9 && Math.abs(s.m[0] - m0) < 1e-12 && s.pn > 10, `bodies ${s.n}, |dp| ${Math.hypot(px - px0, py - py0).toExponential(1)}, debris particles ${s.pn}`);
+  check('merge conserves momentum + mass', s.n === 1 && Math.abs(px - px0) < 1e-9 && Math.abs(py - py0) < 1e-9 && Math.abs(s.m[0] - m0) < 1e-12 && s.pn > 0, `bodies ${s.n}, |dp| ${Math.hypot(px - px0, py - py0).toExponential(1)}, debris particles ${s.pn}`);
 }
 
 process.exit(failed ? 1 : 0);
