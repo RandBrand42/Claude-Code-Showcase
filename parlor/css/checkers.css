@@ -1,1 +1,29 @@
-/* placeholder */
+/* PARLOR - checkers.css : maple and walnut board, lacquered discs with milled rings, gold crowns. */
+.g-checkers { --sq: min(10.2vh, calc((100vw - 640px) / 8), 78px); }
+.checkers { display: grid; grid-template-columns: auto minmax(300px, 380px); gap: 22px; justify-content: center; align-items: start; }
+.ckcol { display: flex; flex-direction: column; gap: 8px; }
+.ckcap { display: flex; align-items: center; gap: 8px; height: 28px; font: 600 12px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); }
+.ckcap .dot { width: 14px; height: 14px; border-radius: 50%; display: inline-block; } .ckcap b { font: 700 14px var(--mono); color: var(--ink); letter-spacing: 0; }
+.ckboard { position: relative; display: grid; grid-template-columns: repeat(8, var(--sq)); grid-template-rows: repeat(8, var(--sq)); border: 14px solid #3b2415; border-radius: 12px; background: #3b2415; box-shadow: 0 0 0 2px #1a0f07, 0 30px 70px rgba(0, 0, 0, .65), inset 0 0 22px rgba(0, 0, 0, .6); user-select: none; touch-action: manipulation; }
+.cs { position: relative; display: grid; place-items: center; }
+.cs.l { background: linear-gradient(135deg, #efd9b0, #e3c791); } .cs.d { background: linear-gradient(135deg, #6b3f26, #55301c); }
+.cs.sel::after { content: ""; position: absolute; inset: 0; background: rgba(90, 210, 130, .42); }
+.cs.tgt::before { content: ""; position: absolute; width: 34%; height: 34%; border-radius: 50%; background: rgba(240, 220, 150, .75); box-shadow: 0 0 14px rgba(255, 230, 140, .9); z-index: 2; animation: pulse 1.1s ease-in-out infinite; }
+.cs.hint { box-shadow: inset 0 0 0 3px rgba(80, 160, 255, .9); } .cs.last::after { content: ""; position: absolute; inset: 0; background: rgba(255, 223, 90, .25); }
+@keyframes pulse { 50% { transform: scale(1.25); opacity: .75; } }
+.ck { position: relative; z-index: 3; width: 78%; height: 78%; border-radius: 50%; cursor: pointer; transition: filter .2s, transform .15s; box-shadow: 0 calc(var(--sq) * .06) calc(var(--sq) * .05) rgba(0, 0, 0, .55), 0 calc(var(--sq) * .015) 0 rgba(255, 255, 255, .15) inset; }
+.ck::before { content: ""; position: absolute; inset: 12%; border-radius: 50%; box-shadow: 0 0 0 calc(var(--sq) * .018) rgba(0, 0, 0, .35), inset 0 0 0 calc(var(--sq) * .018) rgba(255, 255, 255, .25); }
+.ck::after { content: ""; position: absolute; inset: 27%; border-radius: 50%; box-shadow: 0 0 0 calc(var(--sq) * .016) rgba(0, 0, 0, .3), inset 0 0 0 calc(var(--sq) * .016) rgba(255, 255, 255, .2); }
+.ck.b { background: radial-gradient(circle at 34% 28%, #6a6f7a 0%, #272a31 38%, #0c0d10 100%); }
+.ck.r { background: radial-gradient(circle at 34% 28%, #ff8d8d 0%, #d12b3a 38%, #7d0f1f 100%); }
+.ck.canmove { animation: glow 1.4s ease-in-out infinite; } @keyframes glow { 50% { filter: drop-shadow(0 0 8px rgba(255, 230, 140, .9)); } }
+.ck:hover { transform: scale(1.06); }
+.ck .kg { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; pointer-events: none; }
+.ck .kg svg { width: 56%; height: 56%; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .7)); }
+.ck.sel { filter: drop-shadow(0 0 10px rgba(90, 230, 140, .95)); transform: scale(1.08); }
+.ck.fly { position: absolute; z-index: 12; pointer-events: none; }
+.ckpanel { display: flex; flex-direction: column; gap: 12px; min-width: 0; } .ckpanel .panel { padding: 14px 16px; }
+.ckstatus { font: 700 20px var(--display); min-height: 28px; } .ckstatus small { display: block; font: 400 13px var(--ui); color: var(--ink2); margin-top: 2px; }
+.ckmoves { max-height: 220px; overflow: auto; display: grid; grid-template-columns: 34px 1fr 1fr; gap: 1px 4px; font: 14px var(--mono); }
+.ckmoves .no { color: var(--ink3); text-align: right; padding: 3px 4px; } .ckmoves span.m { padding: 3px 7px; } .ckmoves span.last { background: rgba(231, 184, 106, .25); color: var(--brass2); border-radius: 6px; }
+@media (max-width: 1000px) { .g-checkers { --sq: min(11.4vw, 64px); } .checkers { grid-template-columns: 1fr; justify-items: center; } .ckpanel { width: min(100%, 560px); } .ckboard { border-width: 8px; } }
