@@ -1,8 +1,8 @@
 /* PARLOR - cards.css : the playing-card element used by Blackjack, Poker and Solitaire. Size with --cw (card width). */
-.pc { --cw: 92px; position: relative; width: var(--cw); aspect-ratio: 7 / 10; perspective: 900px; flex: 0 0 auto; }
+.pc { position: relative; width: var(--cw, 92px); aspect-ratio: 7 / 10; perspective: 900px; flex: 0 0 auto; }
 .pc-in { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .45s var(--ease); }
 .pc.down .pc-in { transform: rotateY(180deg); }
-.pc-f, .pc-b { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: calc(var(--cw) * .09); box-shadow: 0 2px 4px rgba(0, 0, 0, .35), 0 8px 18px rgba(0, 0, 0, .3); }
+.pc-f, .pc-b { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: calc(var(--cw, 92px) * .09); box-shadow: 0 2px 4px rgba(0, 0, 0, .35), 0 8px 18px rgba(0, 0, 0, .3); }
 .pc-b { transform: rotateY(180deg); }
 .pc svg { display: block; width: 100%; height: 100%; }
 .pc.hl .pc-f { box-shadow: 0 0 0 3px var(--brass2), 0 0 24px rgba(255, 217, 138, .7); }
