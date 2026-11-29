@@ -1,1 +1,19 @@
-/* placeholder */
+/* PARLOR - solitaire.css : Klondike on green baize. --cw is the card width; everything else (gaps, fan offsets) derives from it. */
+.g-solitaire { --cw: min(118px, calc((100vw - 72px) / 7.7)); --gap: calc(var(--cw) * .14); --ofd: calc(var(--cw) * .2); --ofu: calc(var(--cw) * .36); }
+.solbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
+.solbar .stats { margin-left: auto; display: flex; gap: 18px; font: 700 14px var(--mono); color: var(--ink2); } .solbar .stats b { color: var(--brass2); }
+.solfelt { position: relative; border-radius: 24px; padding: clamp(10px, 2vw, 26px); background: radial-gradient(120% 100% at 50% 0%, #1f8a55 0%, #0f5b37 55%, #093d25 100%); border: 12px solid #4a2a14; box-shadow: 0 0 0 2px #1a0f07, 0 0 0 4px #b8892f inset, 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 80px rgba(0, 0, 0, .4); min-height: 72vh; user-select: none; touch-action: none; }
+.soltop { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; margin-bottom: calc(var(--gap) * 1.6); }
+.soltab { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; align-items: stretch; min-height: calc(var(--cw) * 4.4); }
+.pile { position: relative; width: var(--cw); min-height: calc(var(--cw) * 1.43); border-radius: calc(var(--cw) * .09); }
+.pile.slot { border: 2px dashed rgba(255, 245, 210, .22); background: rgba(0, 0, 0, .1); } .soltab .pile { height: 100%; }
+.pile.slot[data-pile^="f"]::after { content: attr(data-suit); position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cw) * .5); color: rgba(255, 245, 210, .2); }
+.pile.slot[data-pile="stock"]::after { content: "\21BB"; position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--cw) * .5); color: rgba(255, 245, 210, .3); cursor: pointer; }
+.pile.drop { box-shadow: 0 0 0 3px rgba(255, 217, 138, .8); }
+.solfelt .pc { position: absolute; left: 0; transition: none; cursor: grab; }
+.solfelt .pc.sel .pc-f { box-shadow: 0 0 0 3px #4aa3ff, 0 0 22px rgba(74, 163, 255, .7); }
+.solfelt .pc.hint .pc-f { box-shadow: 0 0 0 3px #ffd98a, 0 0 26px rgba(255, 217, 138, .9); animation: hintp 1s ease-in-out infinite; } @keyframes hintp { 50% { filter: brightness(1.25); } }
+.solfelt .pc.lift { visibility: hidden; } .solfelt .pc.down { cursor: default; }
+.solghost { position: fixed; z-index: 90; pointer-events: none; --cw: inherit; } .solghost .pc { position: absolute; left: 0; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .5)); transform: rotate(2deg); }
+.cascade { position: fixed; inset: 0; z-index: 85; width: 100%; height: 100%; cursor: pointer; }
+@media (max-width: 720px) { .solfelt { border-width: 7px; border-radius: 16px; padding: 8px 5px; } .solbar .stats { margin-left: 0; width: 100%; justify-content: space-between; } }
