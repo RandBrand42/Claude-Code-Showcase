@@ -1,0 +1,11 @@
+{
+  "name": "Loom",
+  "kind": "Creative",
+  "hue": 162,
+  "order": 8,
+  "feature": true,
+  "tagline": "A vector canvas two tabs edit together",
+  "description": "A Figma-style design canvas with a Bezier pen, snapping guides, layers and gradients, whose document is a CRDT: open a second tab and edit the same file live, go offline, and merge. No server, no dependencies.",
+  "tech": ["CRDT", "BroadcastChannel", "Canvas 2D", "Bezier paths", "IndexedDB"],
+  "added": "2026-11-29"
+}
