@@ -5,7 +5,14 @@
   "order": 5,
   "feature": true,
   "tagline": "Six games, one room",
-  "description": "Chess with a from-scratch engine, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot machine with progressive jackpots. All synthesized sound, play credits only.",
-  "tech": ["Chess engine", "Web Audio", "Game AI", "Canvas", "Web Workers"],
+  "description": "Chess with a from-scratch engine and true 3D pieces, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot with a fire-breathing dragon. A 3D look with a 2D switch, themes, eight card backs and six sound packs. Play credits only.",
+  "tech": [
+    "3D ray-marched pieces",
+    "Chess engine",
+    "Web Audio",
+    "Game AI",
+    "Canvas",
+    "Web Workers"
+  ],
   "added": "2026-11-29"
 }

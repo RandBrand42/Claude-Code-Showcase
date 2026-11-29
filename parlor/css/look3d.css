@@ -1,0 +1,99 @@
+/* PARLOR - look3d.css : the 3D look. Everything here is scoped to body[data-look="3d"], so removing the attribute gives back the flat 2D look.
+ * Lighting is faked with layered shadows (thickness), glossy sweeps and soft vignettes; the chess pieces are real 3D renders (pieces3d.js). */
+body[data-look="3d"] { --lift: 0 18px 24px rgba(0, 0, 0, .35); }
+body[data-look="3d"] .room { background:
+  radial-gradient(1000px 520px at 15% -10%, rgba(231, 184, 106, .2), transparent 60%), radial-gradient(900px 640px at 105% 20%, rgba(150, 50, 90, .3), transparent 62%),
+  radial-gradient(800px 560px at 50% 125%, rgba(30, 110, 85, .3), transparent 60%), var(--bg); }
+
+/* ---- lobby tiles ---- */
+body[data-look="3d"] .tile { transform-style: preserve-3d; box-shadow: 0 2px 0 rgba(255, 255, 255, .06) inset, 0 6px 0 rgba(0, 0, 0, .35), 0 18px 34px rgba(0, 0, 0, .45); }
+body[data-look="3d"] .tile:hover, body[data-look="3d"] .tile:focus-visible { transform: perspective(900px) rotateX(3deg) translateY(-8px); box-shadow: 0 2px 0 rgba(255, 255, 255, .1) inset, 0 12px 0 rgba(0, 0, 0, .35), 0 34px 60px rgba(0, 0, 0, .6), 0 0 44px hsl(var(--h) 80% 50% / .25); }
+body[data-look="3d"] .tile .art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(120deg, rgba(255, 255, 255, .16), transparent 38%, transparent 70%, rgba(0, 0, 0, .25)); pointer-events: none; }
+
+/* ---- playing cards: thickness, gloss, lift ---- */
+body[data-look="3d"] .pc-f, body[data-look="3d"] .pc-b { box-shadow: 0 1px 0 rgba(255, 255, 255, .75) inset, 1px 1px 0 #d6d0be, 2px 2px 0 #c2bba6, 3px 3px 0 #a9a28c, 6px 9px 12px rgba(0, 0, 0, .45), 14px 22px 26px rgba(0, 0, 0, .25); }
+body[data-look="3d"] .pc-f::after, body[data-look="3d"] .pc-b::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(118deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .42) 47%, rgba(255, 255, 255, 0) 62%); background-size: 260% 100%; background-position: 130% 0; transition: background-position .8s var(--ease); mix-blend-mode: soft-light; }
+@media (hover: hover) {
+  body[data-look="3d"] .pc { transition: translate .18s var(--ease); }
+  body[data-look="3d"] .pc:hover { translate: 0 -4px; }
+  body[data-look="3d"] .pc:hover .pc-f::after, body[data-look="3d"] .pc:hover .pc-b::after { background-position: -30% 0; }
+}
+body[data-look="3d"] .pc.deal-in { animation-name: dealin3d; }
+@keyframes dealin3d { from { transform: translate(var(--fx, 0), var(--fy, -120px)) rotate(-14deg) scale(.7) rotateX(50deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+
+/* ---- tables: felt texture, vignette, rail bevel, side thickness ---- */
+body[data-look="3d"] .felt, body[data-look="3d"] .ptable, body[data-look="3d"] .solfelt { box-shadow: 0 0 0 2px #1a0f07, 0 0 0 5px var(--trim, #b8892f) inset, inset 0 5px 0 rgba(255, 255, 255, .16), inset 0 -8px 14px rgba(0, 0, 0, .5), 0 3px 0 #1a0f07, 0 9px 0 #120a05, 0 15px 0 -1px rgba(0, 0, 0, .35), 0 44px 80px rgba(0, 0, 0, .7), inset 0 0 120px rgba(0, 0, 0, .5); }
+body[data-look="3d"] .felt::after, body[data-look="3d"] .ptable::after, body[data-look="3d"] .solfelt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; mix-blend-mode: overlay; z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+body[data-look="3d"] .felt::before { background: radial-gradient(70% 55% at 50% 22%, rgba(255, 255, 255, .17), transparent 70%), repeating-radial-gradient(circle at 50% 120%, rgba(255, 255, 255, .02) 0 2px, transparent 2px 6px); }
+body[data-look="3d"] .solfelt::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(70% 50% at 50% 12%, rgba(255, 255, 255, .15), transparent 70%); }
+@media (min-width: 1100px) {
+  body[data-look="3d"] .felt, body[data-look="3d"] .ptable { transform: perspective(2600px) rotateX(4deg); transform-origin: 50% 85%; }
+}
+
+/* ---- chips ---- */
+body[data-look="3d"] .chipb { box-shadow: 0 1px 0 var(--c), 0 2px 0 rgba(0, 0, 0, .55), 0 3px 0 var(--c2), 0 4px 0 rgba(0, 0, 0, .55), 0 5px 0 var(--c), 0 14px 16px rgba(0, 0, 0, .5), inset 0 0 0 3px rgba(0, 0, 0, .25); }
+body[data-look="3d"] .chipb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: linear-gradient(140deg, rgba(255, 255, 255, .42), transparent 46%, rgba(0, 0, 0, .22)); }
+body[data-look="3d"] .chipb.sm { box-shadow: 0 1px 0 var(--c), 0 2px 0 rgba(0, 0, 0, .55), 0 3px 0 var(--c2), 0 4px 6px rgba(0, 0, 0, .5), inset 0 0 0 2px rgba(0, 0, 0, .25); }
+body[data-look="3d"] .coin { box-shadow: inset 0 0 0 2px rgba(120, 80, 20, .5), 0 2px 0 #8f6a2c, 0 3px 4px rgba(0, 0, 0, .5); }
+
+/* ---- chess: lacquered board, 3D pieces ---- */
+body[data-look="3d"] .g-chess .board { border-width: 14px; box-shadow: 0 0 0 2px #120a05, inset 0 0 0 2px rgba(255, 255, 255, .12), 0 4px 0 #120a05, 0 9px 0 #0d0703, 0 14px 0 -2px rgba(0, 0, 0, .4), 0 46px 80px rgba(0, 0, 0, .75), inset 0 0 24px rgba(0, 0, 0, .55); }
+body[data-look="3d"] .g-chess .sq.l { background: repeating-linear-gradient(90deg, rgba(110, 70, 25, .055) 0 2px, transparent 2px 9px), linear-gradient(135deg, var(--cl1, #f0d9b5), var(--cl2, #e4c796)); }
+body[data-look="3d"] .g-chess .sq.d { background: repeating-linear-gradient(90deg, rgba(40, 18, 5, .09) 0 2px, transparent 2px 8px), linear-gradient(135deg, var(--cd1, #b58863), var(--cd2, #9d724d)); }
+body[data-look="3d"] .g-chess[data-theme="marble"] .sq.l { background: linear-gradient(115deg, transparent 38%, rgba(120, 125, 135, .28) 45%, transparent 53%), linear-gradient(60deg, transparent 60%, rgba(120, 125, 135, .2) 66%, transparent 72%), linear-gradient(135deg, var(--cl1), var(--cl2)); }
+body[data-look="3d"] .g-chess[data-theme="marble"] .sq.d { background: linear-gradient(115deg, transparent 38%, rgba(230, 215, 170, .28) 46%, transparent 52%), linear-gradient(135deg, var(--cd1), var(--cd2)); }
+body[data-look="3d"] .g-chess[data-theme="crystal"] .board { box-shadow: 0 0 0 2px #0a1226, 0 0 50px rgba(80, 140, 255, .4), 0 46px 80px rgba(0, 0, 0, .75), inset 0 0 24px rgba(0, 0, 0, .55); }
+body[data-look="3d"] .g-chess[data-theme="crystal"] .sq { box-shadow: inset 0 0 0 1px rgba(150, 200, 255, .16); }
+body[data-look="3d"] .g-chess[data-theme="crystal"] .sq.d { background: radial-gradient(circle at 30% 25%, rgba(90, 150, 255, .25), transparent 60%), linear-gradient(135deg, var(--cd1), var(--cd2)); }
+body[data-look="3d"] .g-chess[data-theme="royal"] .board { box-shadow: 0 0 0 2px #120a05, inset 0 0 0 3px rgba(255, 215, 120, .5), 0 4px 0 #3a2508, 0 10px 0 #251604, 0 46px 80px rgba(0, 0, 0, .75), inset 0 0 24px rgba(0, 0, 0, .55); }
+.cp.p3 { position: absolute; left: 50%; top: 50%; z-index: 3; width: calc(var(--sq) * 1.15); height: calc(var(--sq) * 1.56); margin-left: calc(var(--sq) * -.575); margin-top: calc(var(--sq) * -1.382); font-size: 0; line-height: 0; -webkit-text-fill-color: initial; -webkit-text-stroke: 0; background-color: transparent; -webkit-background-clip: border-box; background-clip: border-box; background-size: contain; background-repeat: no-repeat; background-position: 50% 100%; filter: none; pointer-events: none; cursor: grab; transform-origin: 50% 88.6%; transition: transform .25s var(--ease), opacity .2s; }
+.cp.p3::before { content: ""; position: absolute; left: 12%; right: 12%; top: 79%; height: 15%; background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, .5), transparent 70%); filter: blur(1.5px); z-index: -1; }
+.cp.p3 .hit { position: absolute; left: 14%; right: 14%; top: 40%; bottom: 2%; pointer-events: auto; }
+.cp.p3.drag { position: fixed; width: calc(var(--sq) * 1.25); height: calc(var(--sq) * 1.7); margin: 0; transform: translate(-50%, -78%); }
+.cp.p3.drag .hit { display: none; } .cp.p3.ghost { opacity: .3; }
+@media (hover: hover) { .sq:hover > .cp.p3 { transform: translateY(-5%); } .tilt .sq:hover > .cp.p3 { transform: rotateX(-34deg) translateY(-5%); } }
+.tilt .cp.p3 { transform: rotateX(-34deg); } .cp.p3.dying { opacity: 0; transform: scale(.6) translateY(20%); }
+body[data-look="3d"] .g-chess[data-theme="marble"] .cp.p3, body[data-look="3d"] .g-chess[data-theme="crystal"] .cp.p3, body[data-look="3d"] .g-chess[data-theme="royal"] .cp.p3 { -webkit-box-reflect: below -4px linear-gradient(transparent 74%, rgba(255, 255, 255, .2)); }
+body[data-look="3d"] .g-chess[data-theme="crystal"] .cp.p3.w { filter: drop-shadow(0 0 7px rgba(120, 210, 255, .55)); } body[data-look="3d"] .g-chess[data-theme="crystal"] .cp.p3.b { filter: drop-shadow(0 0 7px rgba(210, 110, 255, .5)); }
+body[data-look="3d"] .g-chess .sq.last::after { background: rgba(255, 223, 90, .36); box-shadow: inset 0 0 18px rgba(255, 200, 60, .5); }
+.chess .revbar { display: flex; justify-content: center; gap: 6px; margin-top: 4px; } .chess .revbar .btn { min-width: 44px; padding: 0 10px; }
+
+/* ---- checkers: tilted board, solid discs ---- */
+body[data-look="3d"] .g-checkers .ckcol { perspective: 1500px; }
+body[data-look="3d"] .g-checkers .ckboard { transform: rotateX(28deg) scale(.96); transform-origin: 50% 65%; border-width: 14px; box-shadow: 0 0 0 2px #120a05, 0 4px 0 #120a05, 0 10px 0 #0d0703, 0 46px 80px rgba(0, 0, 0, .75), inset 0 0 22px rgba(0, 0, 0, .6); transition: transform .6s var(--ease); }
+body[data-look="3d"] .g-checkers .cs.l { background: repeating-linear-gradient(90deg, rgba(110, 70, 25, .05) 0 2px, transparent 2px 9px), linear-gradient(135deg, var(--cl1, #efd9b0), var(--cl2, #e3c791)); }
+body[data-look="3d"] .g-checkers .cs.d { background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .08) 0 2px, transparent 2px 8px), linear-gradient(135deg, var(--cd1, #6b3f26), var(--cd2, #55301c)); }
+body[data-look="3d"] .g-checkers .ck { box-shadow: 0 calc(var(--sq) * .03) 0 rgba(255, 255, 255, .25) inset, 0 calc(var(--sq) * .04) 0 var(--side, #111), 0 calc(var(--sq) * .08) 0 rgba(0, 0, 0, .7), 0 calc(var(--sq) * .14) calc(var(--sq) * .09) rgba(0, 0, 0, .5); }
+body[data-look="3d"] .g-checkers .ck.b { --side: var(--kb3, #08090b); } body[data-look="3d"] .g-checkers .ck.r { --side: var(--kr3, #6a0c18); }
+body[data-look="3d"] .g-checkers .ck.sel { transform: translateY(-8%) scale(1.06); }
+@media (max-width: 1000px) { body[data-look="3d"] .g-checkers .ckboard { transform: rotateX(22deg) scale(.97); } }
+
+/* ---- slots: bevelled cabinet, curved reels, glass ---- */
+.embers { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.embers i { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: radial-gradient(circle, #fff3b0, #ff8a2a 60%, transparent 70%); box-shadow: 0 0 8px 2px rgba(255, 140, 40, .7); opacity: 0; animation: ember 6s linear infinite; }
+@keyframes ember { 0% { transform: translate(0, 0) scale(1); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(var(--dx, 20px), -520px) scale(.2); opacity: 0; } }
+body[data-look="3d"] .embers { display: block; }
+body[data-look="3d"] .mach { box-shadow: 0 0 0 3px var(--trim, #e9b44c), 0 0 0 7px var(--ring, #6c1019), 0 0 0 9px var(--trim, #e9b44c), 0 0 0 11px rgba(0, 0, 0, .5), 0 10px 0 6px rgba(0, 0, 0, .35), 0 50px 100px rgba(0, 0, 0, .75), inset 0 3px 0 rgba(255, 255, 255, .22), inset 0 0 80px rgba(0, 0, 0, .55); }
+body[data-look="3d"] .mach.free { box-shadow: 0 0 0 3px #ffd36a, 0 0 0 7px #4a1a80, 0 0 0 9px #ffd36a, 0 0 100px rgba(190, 120, 255, .5), 0 50px 100px rgba(0, 0, 0, .75), inset 0 3px 0 rgba(255, 255, 255, .22), inset 0 0 80px rgba(0, 0, 0, .5); }
+body[data-look="3d"] .mach.hold { box-shadow: 0 0 0 3px #7fe8ff, 0 0 0 7px #0b3f4a, 0 0 0 9px #7fe8ff, 0 0 100px rgba(80, 220, 255, .45), 0 50px 100px rgba(0, 0, 0, .75), inset 0 3px 0 rgba(255, 255, 255, .22), inset 0 0 80px rgba(0, 0, 0, .5); }
+body[data-look="3d"] .reelwin { background: linear-gradient(180deg, #fff1b8, #d6a02a 45%, #7a4f0a); box-shadow: 0 4px 0 #5a3906, 0 9px 0 rgba(0, 0, 0, .35), 0 20px 36px rgba(0, 0, 0, .55), inset 0 3px 0 rgba(255, 255, 255, .75); }
+body[data-look="3d"] .reels { box-shadow: inset 0 0 40px rgba(0, 0, 0, .95), inset 0 6px 14px rgba(0, 0, 0, .8); }
+body[data-look="3d"] .reel::after { background: linear-gradient(180deg, rgba(0, 0, 0, .8), rgba(0, 0, 0, .1) 20%, rgba(255, 255, 255, .06) 50%, rgba(0, 0, 0, .1) 80%, rgba(0, 0, 0, .8)), linear-gradient(90deg, rgba(0, 0, 0, .45), transparent 16%, transparent 84%, rgba(0, 0, 0, .45)); }
+body[data-look="3d"] .reels::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 4; background: linear-gradient(115deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .05) 24%, transparent 42%); }
+body[data-look="3d"] .cell svg { filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .6)); }
+body[data-look="3d"] .jp { box-shadow: 0 5px 0 rgba(0, 0, 0, .45), 0 10px 18px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .45); }
+body[data-look="3d"] .spin { box-shadow: 0 0 0 5px #6c1019, 0 0 0 8px #e9b44c, 0 9px 0 8px #8a5a0c, 0 16px 0 8px #3a2204, 0 28px 30px rgba(0, 0, 0, .65), inset 0 -6px 12px rgba(120, 70, 0, .5), inset 0 3px 0 rgba(255, 255, 255, .6); transform: translateY(-4px); }
+body[data-look="3d"] .spin:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 0 0 5px #6c1019, 0 0 0 8px #e9b44c, 0 3px 0 8px #8a5a0c, 0 8px 12px 8px rgba(0, 0, 0, .5), inset 0 -6px 12px rgba(120, 70, 0, .5); }
+body[data-look="3d"] .lcd { box-shadow: inset 0 0 14px rgba(0, 0, 0, .85), 0 2px 0 rgba(255, 220, 140, .35); }
+body[data-look="3d"] .rbtn, body[data-look="3d"] .smallbtn { box-shadow: 0 3px 0 rgba(0, 0, 0, .55), 0 6px 8px rgba(0, 0, 0, .4), inset 0 2px 0 rgba(255, 255, 255, .3); }
+.dragonstage { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); pointer-events: none; z-index: 12; }
+
+/* ---- shared buttons get a little depth ---- */
+body[data-look="3d"] .btn.gold { box-shadow: 0 3px 0 #9a6b1c, 0 8px 18px rgba(231, 184, 106, .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
+body[data-look="3d"] .btn.gold:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #9a6b1c, 0 3px 8px rgba(231, 184, 106, .3), inset 0 1px 0 rgba(255, 255, 255, .7); }
+body[data-look="3d"] .panel { box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 12px 30px rgba(0, 0, 0, .3); }
+.fxlayer { position: fixed; inset: 0; z-index: 92; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .embers i { animation: none; opacity: 0; } }
+.fxlayer { z-index: 96; }
+.jpshow > div { position: relative; z-index: 1; }

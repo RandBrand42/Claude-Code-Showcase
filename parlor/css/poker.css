@@ -2,7 +2,7 @@
 .g-poker { --cw: clamp(54px, 6.2vw, 78px); }
 .pk { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 20px; }
 .ptable { position: relative; display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 2.2fr) minmax(110px, 1fr); grid-template-rows: auto auto auto; grid-template-areas: ". top ." "left board right" ". me ."; gap: 4px 14px; align-items: center; padding: clamp(10px, 1.5vw, 20px); border-radius: 36px;
-  background: radial-gradient(110% 90% at 50% 40%, #17707a 0%, #0f4f58 55%, #09353c 100%); border: 14px solid #3d2314; box-shadow: 0 0 0 2px #1a0f07, 0 0 0 5px #b8892f inset, 0 30px 80px rgba(0, 0, 0, .65), inset 0 0 100px rgba(0, 0, 0, .5); overflow: hidden; }
+  background: radial-gradient(110% 90% at 50% 40%, var(--f1, #17707a) 0%, var(--f2, #0f4f58) 55%, var(--f3, #09353c) 100%); border: 14px solid var(--rail, #3d2314); box-shadow: 0 0 0 2px #1a0f07, 0 0 0 5px var(--trim, #b8892f) inset, 0 30px 80px rgba(0, 0, 0, .65), inset 0 0 100px rgba(0, 0, 0, .5); overflow: hidden; }
 .ptable::before { content: ""; position: absolute; inset: 7% 5%; border-radius: 50%; border: 2px solid rgba(255, 233, 170, .12); pointer-events: none; }
 .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 2; transition: opacity .3s; } .seat.s-top { grid-area: top; } .seat.s-left { grid-area: left; } .seat.s-right { grid-area: right; } .seat.s-me { grid-area: me; }
 .seat.folded { opacity: .45; } .seat.out { opacity: .25; filter: grayscale(1); }

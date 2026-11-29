@@ -1,0 +1,22 @@
+/* PARLOR - panel.css : the 2D/3D switch in the top bar and the Style popover (themes, card backs, sound packs). */
+.lookseg button { padding: 5px 10px; font-weight: 700; font-size: 12px; letter-spacing: .06em; }
+.stylepop { position: fixed; z-index: 60; right: 18px; top: calc(var(--top) + 6px); width: min(400px, calc(100vw - 20px)); max-height: calc(100vh - var(--top) - 24px); overflow: auto; padding: 16px; background: #17131d; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px rgba(0, 0, 0, .65); animation: pop .25s var(--ease); scrollbar-width: thin; }
+.sp-sec { margin-bottom: 16px; } .sp-sec:last-child { margin-bottom: 0; }
+.sp-sec h4 { margin: 0 0 8px; font: 600 11px var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--ink3); }
+.sp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sp-th { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); text-align: left; font-size: 13px; color: var(--ink); transition: background .15s, border-color .15s; }
+.sp-th i { width: 26px; height: 26px; border-radius: 8px; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.sp-th:hover, .sp-back:hover, .sp-pack:hover { background: rgba(255, 255, 255, .1); }
+.sp-th[aria-pressed="true"], .sp-back[aria-pressed="true"], .sp-pack[aria-pressed="true"] { border-color: var(--brass); background: rgba(231, 184, 106, .14); }
+.sp-backs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sp-back { padding: 5px 4px 6px; border-radius: 10px; border: 2px solid transparent; background: rgba(255, 255, 255, .03); display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10.5px; line-height: 1.15; color: var(--ink2); text-align: center; }
+.sp-back svg { width: 100%; aspect-ratio: 7 / 10; display: block; border-radius: 6px; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
+.sp-packs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.sp-pack { text-align: left; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .04); color: var(--ink); }
+.sp-pack b { display: block; font-size: 13px; } .sp-pack span { display: block; font-size: 11.5px; color: var(--ink3); line-height: 1.3; margin-top: 2px; }
+.sp-note { margin: 0 0 14px; font-size: 12px; color: var(--ink3); }
+@media (max-width: 700px) {
+  .stylepop { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; }
+  .lookseg button { padding: 5px 8px; } .tools { gap: 6px; }
+  .sp-backs { grid-template-columns: repeat(4, 1fr); } .sp-packs { grid-template-columns: 1fr 1fr; }
+}

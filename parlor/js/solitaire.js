@@ -51,7 +51,7 @@
     function perform(m, quiet) {
       if (D.over) return false; const before = S.clone(D.st); snapshotRects(); const r = S.apply(D.st, m); if (!r) { sfx.deny(); D.rects.clear(); return false; }
       D.undo.push(before); if (D.undo.length > 300) D.undo.shift(); if (!D.t0) D.t0 = Date.now(); D.sel = null; D.hint = null;
-      if (m.t === 'draw') sfx.deal(); else if (m.t === 'recycle') sfx.shuffle(5); else if (m.t === 'w2f' || m.t === 't2f') { const sc = m.t === 'w2f' ? before.waste[before.waste.length - 1].s : before.tab[m.from][before.tab[m.from].length - 1].c.s; sfx.foundation(D.st.found[sc].length); } else sfx.place();
+      if (m.t === 'draw') sfx.deal(); else if (m.t === 'recycle') sfx.shuffle(5); else if (m.t === 'w2f' || m.t === 't2f') { const sc = m.t === 'w2f' ? before.waste[before.waste.length - 1].s : before.tab[m.from][before.tab[m.from].length - 1].c.s; sfx.foundation(D.st.found[sc].length); if (P.fx && piles['f' + sc]) P.fx.sparkle(piles['f' + sc], { n: 16, speed: 3.4 }); } else sfx.place();
       if (r.flipped) setTimeout(() => sfx.flip(), 80); render(); stats(); save();
       if (S.won(D.st)) win(); return true;
     }

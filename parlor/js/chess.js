@@ -58,18 +58,18 @@
   function mount(root) {
     const g = createChessEngine(), v = createChessEngine(), brain = makeBrain();
     const S = {
-      start: g.STARTFEN, hist: [], fens: [g.STARTFEN], evals: [0], human: 0, level: +(localStorage.getItem('parlor.chess.level') || 3), flip: false, tilt: false, sel: -1, targets: [], last: null, view: null,
+      start: g.STARTFEN, hist: [], fens: [g.STARTFEN], evals: [0], human: 0, level: +(localStorage.getItem('parlor.chess.level') || 3), flip: false, tilt: P.look && P.look.mode === '3d', p3: P.look && P.look.mode === '3d', sprites: null, spriteMat: '', sel: -1, targets: [], last: null, view: null,
       busy: false, token: 0, over: false, watch: false, puzzle: null, hint: null, drag: null, dead: false, lastInfo: '',
     };
     const done = (() => { try { return JSON.parse(localStorage.getItem('parlor.chess.puz') || '{}'); } catch (e) { return {}; } })();
     const PUZ = P.chessPuzzles || [];
 
     root.innerHTML = `<div class="chess">
-      <div class="cboard-col"><div class="capbar" id="capTop"></div><div class="midrow"><div class="evalbar" id="evBar" title="Evaluation"><i class="n top" id="evT"></i><div class="w" id="evW"></div><i class="n bot" id="evB"></i></div><div class="stage3d" id="stage3d"><div class="board" id="board"><svg class="arrows" id="arrows" viewBox="0 0 8 8"></svg></div></div></div><div class="capbar" id="capBot"></div></div>
+      <div class="cboard-col"><div class="capbar" id="capTop"></div><div class="midrow"><div class="evalbar" id="evBar" title="Evaluation"><i class="n top" id="evT"></i><div class="w" id="evW"></div><i class="n bot" id="evB"></i></div><div class="stage3d" id="stage3d"><div class="board" id="board"><svg class="arrows" id="arrows" viewBox="0 0 8 8"></svg></div></div></div><div class="capbar" id="capBot"></div><div class="revbar" id="revbar" role="group" aria-label="Review moves"><button class="btn sm" data-rv="first" aria-label="First position" title="First position">&#9198;</button><button class="btn sm" data-rv="prev" aria-label="Previous move" title="Previous move (Left arrow)">&#9664;</button><button class="btn sm" data-rv="next" aria-label="Next move" title="Next move (Right arrow)">&#9654;</button><button class="btn sm" data-rv="live" aria-label="Back to the live position" title="Live (End)">&#9197; Live</button></div></div>
       <div class="cpanel">
         <div class="panel"><div class="cstatus" id="cStatus">&nbsp;</div><div class="copen" id="cOpen"></div><div class="cthink" id="cThink"></div></div>
         <div class="panel"><div class="crow" style="margin-bottom:8px"><label>New game</label><button class="btn sm gold" data-new="0">White</button><button class="btn sm gold" data-new="1">Black</button><button class="btn sm" data-new="r">Random</button></div>
-          <div class="crow"><label>Level</label><select class="btn sm" id="cLevel" aria-label="Engine level"></select><button class="btn sm" id="cUndo">Undo</button><button class="btn sm" id="cHint">Hint</button><button class="btn sm" id="cFlip">Flip</button><button class="btn sm" id="cTilt" aria-pressed="false">3D</button><button class="btn sm" id="cWatch">Watch engines</button><button class="btn sm" id="cResign">Resign</button></div></div>
+          <div class="crow"><label>Level</label><select class="btn sm" id="cLevel" aria-label="Engine level"></select><button class="btn sm" id="cUndo">Undo</button><button class="btn sm" id="cHint">Hint</button><button class="btn sm" id="cFlip">Flip</button><button class="btn sm" id="cTilt" aria-pressed="false" title="Tilt the board for a 3D camera angle">Tilt</button><button class="btn sm" id="cWatch">Watch engines</button><button class="btn sm" id="cResign">Resign</button></div></div>
         <div class="panel"><div class="micro" style="margin-bottom:6px">Evaluation <span class="viewing" id="cViewing"></span></div><svg class="cgraph" id="cGraph" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
         <div class="panel"><div class="crow" style="justify-content:space-between;margin-bottom:6px"><span class="micro">Moves</span><span><button class="btn sm" id="cCopy">Copy PGN</button> <button class="btn sm" id="cFen">Copy FEN</button></span></div><div class="cmoves" id="cMoves"></div></div>
         <div class="panel"><div class="crow" style="justify-content:space-between;margin-bottom:6px"><span class="micro">Mate puzzles</span><span class="micro" id="cPuzCount"></span></div><div class="cpuz" id="cPuz"></div></div>
@@ -94,8 +94,9 @@
         const lm = S.view === null ? S.last : (S.view > 0 ? S.hist[S.view - 1] : null); d.classList.toggle('last', !!lm && (sq === lm.from || sq === lm.to)); d.classList.toggle('hint', !!S.hint && (sq === S.hint.from || sq === S.hint.to));
         const p = e.at(sq & 7, sq >> 4); let pe = d.querySelector('.cp');
         if (!p) { if (pe) pe.remove(); continue; }
-        const cls = 'cp ' + (p >> 3 ? 'b' : 'w'), t = GL[p & 7];
-        if (!pe) { pe = el('div', cls, t); d.appendChild(pe); } else { if (pe.className.indexOf(cls) !== 0 || pe.classList.contains('drag')) pe.className = cls; if (pe.textContent !== t) pe.textContent = t; }
+        const use3 = !!(S.p3 && S.sprites), key = use3 ? S.spriteMat + P.pieces3d.key(p) : GL[p & 7] + (p >> 3), cls = 'cp ' + (p >> 3 ? 'b' : 'w') + (use3 ? ' p3' : '');
+        if (!pe) { pe = el('div', ''); d.appendChild(pe); }
+        if (pe.dataset.k !== key || pe.classList.contains('drag')) { pe.className = cls; pe.dataset.k = key; pe.textContent = ''; pe.style.backgroundImage = ''; if (use3) { pe.style.backgroundImage = 'url(' + S.sprites[P.pieces3d.key(p)] + ')'; pe.appendChild(el('i', 'hit')); } else pe.textContent = GL[p & 7]; }
       }
       renderCaptured(e); renderMoves(); renderGraph(); renderEval(); renderArrows();
       $('#cViewing', root).textContent = S.view !== null && S.view !== S.hist.length ? 'viewing move ' + S.view + ' (press End or click Live)' : '';
@@ -115,7 +116,7 @@
         m.appendChild(el('span', 'no', String(i / 2 + 1) + '.'));
         for (let k = 0; k < 2; k++) { const h = S.hist[i + k]; if (!h) { m.appendChild(el('span')); continue; } const b = el('button', (S.view === i + k + 1 || (S.view === null && i + k + 1 === S.hist.length)) ? 'on' : '', h.san); b.type = 'button'; b.dataset.ply = i + k + 1; m.appendChild(b); }
       }
-      const on = m.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+      const on = m.querySelector('.on'); if (on) { const top = on.offsetTop, bot = top + on.offsetHeight; if (top < m.scrollTop) m.scrollTop = Math.max(0, top - 4); else if (bot > m.scrollTop + m.clientHeight) m.scrollTop = bot - m.clientHeight + 4; }   // scroll the list itself, not the window
     }
     function evText(cp, mate) { if (mate) return (mate > 0 ? 'M' : '-M') + Math.abs(mate); return (cp >= 0 ? '+' : '') + (cp / 100).toFixed(1); }
     function renderEval() {
@@ -154,10 +155,17 @@
       const san = g.sanOf(m.m); g.make(m.m); S.hist.push({ uci: m.uci, san, from: m.from, to: m.to }); S.fens.push(g.getFen()); S.last = { from: m.from, to: m.to }; S.sel = -1; S.targets = []; S.hint = null; S.view = null;
       const st = g.status();
       if (st.over && st.reason === 'checkmate') sfx.mate(); else if (st.check) sfx.check(); else if (m.promo) sfx.promote(); else if (m.castle) sfx.castle(); else if (m.capture) sfx.capture(); else sfx.move();
-      render(); slide(m.from, m.to); if (m.castle) slide(m.to > m.from ? m.to + 1 : m.to - 2, m.to > m.from ? m.to - 1 : m.to + 1);
+      render(); slide(m.from, m.to); celebrate(m, st); if (m.castle) slide(m.to > m.from ? m.to + 1 : m.to - 2, m.to > m.from ? m.to - 1 : m.to + 1);
       $('#cOpen', root).textContent = openingName(S.hist.map((h) => h.san)); S.evals.length = S.hist.length + 1;
       if (st.over) return finish(st);
       refreshStatus(); next(byHuman);
+    }
+    function celebrate(m, st) {
+      if (P.reduced || !P.fx) return; const at = (sq) => { const r = sqEls[sq] && sqEls[sq].getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; };
+      if (st.over && st.reason === 'checkmate') { const k = at(m.to); if (k) P.fx.burst(k[0], k[1], { n: 60, speed: 7, ring: 90, colors: ['#ffd15c', '#fff3b0', '#ff7a66'] }); P.fx.fireworks(4); return; }
+      if (st.check) { const ksq = g.kingSquare(g.side), k = ksq >= 0 && at(ksq); if (k) P.fx.burst(k[0], k[1], { n: 16, speed: 3.5, ring: 60, colors: ['#ff4d5e', '#ffb3ba'] }); return; }
+      if (m.capture) { const k = at(m.to); if (k) P.fx.burst(k[0], k[1], { n: 18, speed: 4, gravity: 0.14, colors: ['#fff3b0', '#ffd15c', '#c9a46a'], size: 2 }); }
+      else if (m.promo) { const k = at(m.to); if (k) P.fx.burst(k[0], k[1], { n: 34, speed: 5, ring: 70 }); }
     }
     function finish(st) {
       S.over = true; S.busy = false; const youWon = (st.result === '1-0' && S.human === 0) || (st.result === '0-1' && S.human === 1), draw = st.result === '1/2-1/2';
@@ -256,6 +264,16 @@
       const mv = e.target.closest('#cMoves button'); if (mv) { S.view = +mv.dataset.ply === S.hist.length ? null : +mv.dataset.ply; render(); sfx.tick(); }
     });
     $('#cGraph', root).addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(), n = S.evals.length; if (n < 2) return; const ply = Math.round(((e.clientX - r.left) / r.width) * (n - 1)); S.view = ply >= S.hist.length ? null : ply; render(); sfx.tick(); });
+    const goPly = (i) => { const n = S.hist.length; S.view = i === null || i >= n ? null : Math.max(0, i); render(); sfx.tick(); };
+    $('#revbar', root).addEventListener('click', (e) => { const b = e.target.closest('[data-rv]'); if (!b) return; const c = S.view === null ? S.hist.length : S.view, a = b.dataset.rv; if (a === 'first') goPly(0); else if (a === 'prev') goPly(c - 1); else if (a === 'next') goPly(c + 1); else goPly(null); });
+    function spritesFor() {
+      const th = P.look && P.look.theme('chess'), mat = (th && th.mat) || 'wood'; if (!P.look || P.look.mode !== '3d' || S.spriteMat === mat || S.loading === mat) return; S.loading = mat;
+      P.pieces3d.load(mat).then((map) => { if (S.dead) return; S.sprites = map; S.spriteMat = mat; S.loading = ''; render(); }).catch((er) => { S.loading = ''; console.error(er); });
+    }
+    const lookSub = P.look ? P.look.onChange((mode, why) => {
+      if (S.dead) return; S.p3 = mode === '3d'; if (why !== 'theme') { S.tilt = mode === '3d'; $('#cTilt', root).setAttribute('aria-pressed', String(S.tilt)); $('#stage3d', root).classList.toggle('tilt', S.tilt); }
+      if (S.p3) spritesFor(); render();
+    }) : null;
     lvSel.addEventListener('change', () => { S.level = +lvSel.value; try { localStorage.setItem('parlor.chess.level', S.level); } catch (e) { /* ignore */ } sfx.click(); });
     $('#cUndo', root).addEventListener('click', () => { sfx.click(); if (S.puzzle) { undo(1); return; } if (S.watch) return; undo(g.side === S.human ? 2 : 1); });
     $('#cFlip', root).addEventListener('click', () => { sfx.click(); S.flip = !S.flip; buildSquares(); render(); });
@@ -271,9 +289,10 @@
     $('#cFen', root).addEventListener('click', () => copy(g.getFen(), 'FEN copied'));
     const keys = (e) => { if (e.target.closest('input,select,textarea')) return; if (e.key === 'ArrowLeft') { const c = S.view === null ? S.hist.length : S.view; S.view = Math.max(0, c - 1); render(); } else if (e.key === 'ArrowRight') { const c = S.view === null ? S.hist.length : S.view; S.view = c + 1 >= S.hist.length ? null : c + 1; render(); } else if (e.key === 'End') { S.view = null; render(); } };
     addEventListener('keydown', keys);
-    S.cleanup = () => { S.dead = true; brain.destroy(); removeEventListener('keydown', keys); if (S.modal) S.modal.remove(); const d = S.drag; if (d && d.el) d.el.remove(); };
+    S.cleanup = () => { S.dead = true; if (lookSub) lookSub(); brain.destroy(); removeEventListener('keydown', keys); if (S.modal) S.modal.remove(); const d = S.drag; if (d && d.el) d.el.remove(); };
     mount.state = S;
-    buildSquares(); renderPuz(); newGame(0);
+    $('#cTilt', root).setAttribute('aria-pressed', String(S.tilt)); $('#stage3d', root).classList.toggle('tilt', S.tilt);
+    buildSquares(); renderPuz(); newGame(0); if (S.p3) spritesFor();
     window.__chess = { g, S, newGame, loadPuzzle, commit, brain };      // test hook for the verification harness
   }
   P.register({ id: 'chess', name: 'Chess', tag: 'Engine · Puzzles · Review', desc: 'A from-scratch engine with seven levels, evaluation bar and graph, opening names, hints, review mode and verified mate puzzles.', hue: 32, art, mount, unmount() { if (mount.state) mount.state.cleanup(); mount.state = null; window.__chess = null; } });

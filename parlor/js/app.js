@@ -63,9 +63,10 @@
     cur = null; const st = $('#stage'); st.innerHTML = ''; st.scrollTop = 0; window.scrollTo(0, 0);
     document.body.dataset.game = g ? g.id : 'lobby';
     P.$$('#tabs a').forEach((a) => a.classList.toggle('on', a.dataset.id === (g ? g.id : '')));
+    const onTab = $('#tabs a.on'); if (onTab) { const bar = $('#tabs'); bar.scrollLeft = Math.max(0, onTab.offsetLeft - (bar.clientWidth - onTab.offsetWidth) / 2); }   // keep the current game's tab visible on phones
     $('#bankBtn').hidden = !(g && g.usesBank);
-    if (!g) { lobby(st); document.title = 'PARLOR - six games, one room'; return; }
-    curEl = P.el('section', 'game g-' + g.id); st.appendChild(curEl); cur = g; document.title = g.name + ' - PARLOR';
+    if (!g) { if (P.look) P.look.enter(null, null); lobby(st); document.title = 'PARLOR - six games, one room'; return; }
+    curEl = P.el('section', 'game g-' + g.id); st.appendChild(curEl); cur = g; document.title = g.name + ' - PARLOR'; if (P.look) P.look.enter(g.id, curEl);
     try { g.mount(curEl); } catch (e) { console.error(e); curEl.textContent = 'This game failed to start: ' + e.message; }
   }
 
@@ -79,6 +80,6 @@
     $('#bankReset').addEventListener('click', () => { bank.reset(); $('#bankMenu').hidden = true; });
     document.addEventListener('click', (e) => { if (!e.target.closest('#bankMenu')) $('#bankMenu').hidden = true; });
     addEventListener('hashchange', route);
-    paintSound(); paintBank(); route();
+    if (P.look) P.look.init(); paintSound(); paintBank(); route();
   };
 })();

@@ -14,12 +14,12 @@
 .capbar .nm { font: 600 12px var(--ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); margin-right: 6px; }
 .capbar .cg { font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", serif; line-height: 1; }
 .stage3d { perspective: 1500px; }
-.board { position: relative; display: grid; grid-template-columns: repeat(8, var(--sq)); grid-template-rows: repeat(8, var(--sq)); border: 12px solid #3a2414; border-radius: 10px; box-shadow: 0 0 0 2px #1a0f07, 0 30px 70px rgba(0, 0, 0, .65), inset 0 0 20px rgba(0, 0, 0, .5); background: #3a2414; user-select: none; touch-action: none; transition: transform .6s var(--ease); transform-origin: 50% 70%; }
+.board { position: relative; display: grid; grid-template-columns: repeat(8, var(--sq)); grid-template-rows: repeat(8, var(--sq)); border: 12px solid var(--cframe, #3a2414); border-radius: 10px; box-shadow: 0 0 0 2px #1a0f07, 0 30px 70px rgba(0, 0, 0, .65), inset 0 0 20px rgba(0, 0, 0, .5); background: var(--cframe, #3a2414); user-select: none; touch-action: none; transition: transform .6s var(--ease); transform-origin: 50% 70%; }
 .tilt .board { transform: rotateX(34deg) scale(.95); transform-style: preserve-3d; }
 .tilt .cp { transform: rotateX(-34deg) translateY(-8%); transform-origin: 50% 100%; }
 .sq { position: relative; display: grid; place-items: center; }
-.sq.l { background: linear-gradient(135deg, #f0d9b5, #e4c796); } .sq.d { background: linear-gradient(135deg, #b58863, #9d724d); }
-.sq .co { position: absolute; font: 700 calc(var(--sq) * .15) var(--ui); opacity: .65; pointer-events: none; } .sq.l .co { color: #9d724d; } .sq.d .co { color: #f0d9b5; }
+.sq.l { background: linear-gradient(135deg, var(--cl1, #f0d9b5), var(--cl2, #e4c796)); } .sq.d { background: linear-gradient(135deg, var(--cd1, #b58863), var(--cd2, #9d724d)); }
+.sq .co { position: absolute; font: 700 calc(var(--sq) * .15) var(--ui); opacity: .65; pointer-events: none; } .sq.l .co { color: var(--cd2, #9d724d); } .sq.d .co { color: var(--cl1, #f0d9b5); }
 .sq .co.r { top: 3px; left: 4px; } .sq .co.f { bottom: 2px; right: 4px; }
 .sq.last::after { content: ""; position: absolute; inset: 0; background: rgba(255, 223, 90, .42); }
 .sq.sel::after { content: ""; position: absolute; inset: 0; background: rgba(90, 200, 120, .55); }
@@ -57,3 +57,9 @@
 .chess .viewing { color: var(--brass2); font: 600 13px var(--ui); }
 
 @media (max-width: 1000px) { .g-chess { --sq: min(calc((100vw - 80px) / 8), 66px); } .chess { grid-template-columns: 1fr; justify-items: center; } .cpanel { width: min(100%, 560px); } .cboard-wrap { max-width: 100%; } .board { border-width: 8px; } }
+.cmoves { position: relative; }
+.revbar { display: flex; justify-content: center; gap: 6px; margin-top: 2px; }
+/* on phones the board stays pinned while the move list and controls scroll beneath it, so replaying moves never scrolls the board away */
+@media (max-width: 1000px) and (min-height: 640px) {
+  .chess .cboard-col { position: sticky; top: calc(var(--top) + 2px); z-index: 6; background: linear-gradient(var(--bg) 94%, transparent); padding: 2px 0 8px; }
+}

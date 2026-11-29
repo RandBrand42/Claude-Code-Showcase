@@ -8,7 +8,18 @@
   'use strict';
   const P = (window.Parlor = window.Parlor || {});
   const KEY = 'parlor.v1.sound';
-  let ctx = null, master = null, dry = null, wet = null, noiseBuf = null, comp = null;
+  let ctx = null, master = null, dry = null, wet = null, noiseBuf = null, comp = null, tc = null;
+  /* Sound packs: each pack re-voices every named sound by remapping waveforms, pitch, decay, reverb, noise colour and the bell timbre. */
+  const PACKS = {
+    classic: { name: 'Classic', note: 'Brass, felt and bells: the original mix', pitch: 1, dec: 1, gain: 1, rev: 0, wave: {}, nf: 1, lp: 0, bell: 'bell' },
+    arcade: { name: 'Arcade', note: 'Square-wave chiptune bleeps', pitch: 1, dec: 0.75, gain: 0.7, rev: -1, wave: { sine: 'square', triangle: 'square' }, nf: 1.3, lp: 0, bell: 'chip' },
+    crystal: { name: 'Crystal', note: 'Glassy, bright and airy', pitch: 1.5, dec: 1.4, gain: 0.95, rev: 0.35, wave: { square: 'sine', sawtooth: 'triangle' }, nf: 1.6, lp: 0, bell: 'glass' },
+    wood: { name: 'Wood & Felt', note: 'Warm, low and soft', pitch: 0.75, dec: 0.9, gain: 1.25, rev: -0.15, wave: { square: 'triangle', sawtooth: 'triangle' }, nf: 0.6, lp: 2400, bell: 'marimba' },
+    vegas: { name: 'Vegas', note: 'Bright, chorused, big bells', pitch: 1.12, dec: 1.25, gain: 1, rev: 0.25, wave: {}, nf: 1.15, lp: 0, bell: 'bell', chorus: 9 },
+    zen: { name: 'Zen', note: 'Pure sine tones and singing bowls', pitch: 0.82, dec: 2, gain: 0.95, rev: 0.5, wave: { square: 'sine', sawtooth: 'sine', triangle: 'sine' }, nf: 0.5, lp: 1900, bell: 'bowl' },
+  };
+  const BELLS = { bell: [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.9, 0.14]], glass: [[1, 1], [2.32, 0.45], [4.25, 0.3], [6.63, 0.16]], marimba: [[1, 1], [3.9, 0.35], [9.2, 0.1]], chip: [[1, 1], [2, 0.3]], bowl: [[1, 1], [2.02, 0.35], [3.1, 0.18]] };
+  let PK = PACKS.classic, packId = 'classic';
   const S = { on: true, vol: 0.8, ready: false };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) { S.on = s.on !== false; S.vol = typeof s.vol === 'number' ? Math.min(1, Math.max(0, s.vol)) : 0.8; } } catch (e) { /* storage unavailable */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: S.on, vol: S.vol })); } catch (e) { /* ignore */ } };
@@ -20,13 +31,14 @@
     master = ctx.createGain(); master.gain.value = S.on ? S.vol : 0;
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
     dry = ctx.createGain(); wet = ctx.createGain(); wet.gain.value = 0.22;
+    tc = ctx.createBiquadFilter(); tc.type = 'lowpass'; tc.frequency.value = PK.lp || 22000; tc.Q.value = 0.4;     // tone colour: the pack's low-pass
     // a cheap reverb: two feedback delays through a low-pass
     const d1 = ctx.createDelay(1), d2 = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter();
     d1.delayTime.value = 0.071; d2.delayTime.value = 0.113; fb.gain.value = 0.38; lp.type = 'lowpass'; lp.frequency.value = 2800;
     wet.connect(d1); wet.connect(d2); d1.connect(lp); d2.connect(lp); lp.connect(fb); fb.connect(d1); fb.connect(d2);
     // compressor -> make-up gain -> brick-wall limiter, so effects are satisfying but can never clip
     const mk = ctx.createGain(); mk.gain.value = 3.2; const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.08;
-    dry.connect(comp); lp.connect(comp); comp.connect(mk); mk.connect(lim); lim.connect(master); master.connect(ctx.destination);
+    dry.connect(tc); tc.connect(comp); lp.connect(comp); comp.connect(mk); mk.connect(lim); lim.connect(master); master.connect(ctx.destination);
     const n = ctx.sampleRate * 1.5; noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate); const ch = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1;
     S.ready = true; return true;
   }
@@ -35,21 +47,26 @@
 
   /** oscillator note: f Hz (glides to f2), duration d s, peak gain v, start offset w s, optional reverb send */
   function tone(f, d, type, v, w, f2, rev, attack) {
-    if (!ctx || !S.on) return; const t = T() + (w || 0), o = ctx.createOscillator(), g = ctx.createGain(), a = attack || 0.004;
-    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); out(g, rev); o.start(t); o.stop(t + d + 0.05);
+    if (!ctx || !S.on) return; const t = T() + (w || 0), a = attack || 0.004;
+    f *= PK.pitch; if (f2) f2 *= PK.pitch; type = PK.wave[type || 'sine'] || type || 'sine'; d = Math.min(d * PK.dec, Math.max(d, 3.5)); v *= PK.gain; if (rev !== undefined || PK.rev) rev = Math.max(0, (rev || 0) + PK.rev);
+    const voices = PK.chorus ? [0, PK.chorus] : [0];
+    voices.forEach((cents) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d); if (cents) o.detune.value = cents;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(cents ? v * 0.6 : v * (voices.length > 1 ? 0.7 : 1), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); out(g, rev); o.start(t); o.stop(t + d + 0.05);
+    });
   }
   /** filtered noise burst */
   function noise(d, ftype, f, q, v, w, f2, rev) {
     if (!ctx || !S.on) return; const t = T() + (w || 0), s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain();
+    f *= PK.nf; if (f2) f2 *= PK.nf; v *= PK.gain; if (PK.rev) rev = Math.max(0, (rev || 0) + PK.rev * 0.5);
     s.buffer = noiseBuf; s.loop = true; fl.type = ftype; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + d); fl.Q.value = q;
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     s.connect(fl); fl.connect(g); out(g, rev); s.start(t, Math.random() * 0.5); s.stop(t + d + 0.05);
   }
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
   /** a bell: inharmonic partials with long decay */
-  function bell(f, v, w, d) { const dd = d || 1.4; [[1, 1], [2.76, 0.5], [5.4, 0.28], [8.9, 0.14]].forEach(([r, a], i) => tone(f * r, dd / (1 + i * 0.6), 'sine', v * a, w, null, 0.5)); }
+  function bell(f, v, w, d) { const dd = (d || 1.4) * (PK.bell === 'marimba' ? 0.35 : PK.bell === 'chip' ? 0.3 : PK.bell === 'bowl' ? 1.3 : 1) / PK.dec; (BELLS[PK.bell] || BELLS.bell).forEach(([r, a], i) => tone(f * r, dd / (1 + i * 0.6), 'sine', v * a, w, null, 0.5)); }
 
   const X = {
     state: S, init, tone, noise, midi, bell,
@@ -57,6 +74,10 @@
     /** test hook: build the audio graph on an OfflineAudioContext so every sound can be rendered and measured without speakers */
     initWith(c) { return init(c); },
     setOn(on) { S.on = !!on; if (master) master.gain.setTargetAtTime(S.on ? S.vol : 0, ctx.currentTime, 0.02); save(); },
+    get pack() { return packId; }, packs: PACKS,
+    setPack(id) { if (!PACKS[id]) id = 'classic'; packId = id; PK = PACKS[id]; if (tc) tc.frequency.value = PK.lp || 22000; },
+    /** a short audition of the current pack */
+    preview() { this.init(); this.click(); this.chip(); this.move(0.12); this.win(1); },
     setVol(v) { S.vol = Math.min(1, Math.max(0, v)); if (master && S.on) master.gain.setTargetAtTime(S.vol, ctx.currentTime, 0.02); save(); },
 
     /* ---------------- interface ---------------- */

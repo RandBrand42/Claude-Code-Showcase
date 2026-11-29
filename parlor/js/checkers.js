@@ -64,12 +64,12 @@
     async function play(m, byHuman) {
       S.stack.push({ pos: S.pos, log: S.log.slice(), last: S.last }); S.sel = -1; S.prefix = null; S.hint = null; const note = C.notation(m);
       if (!m.caps.length) sfx.slide(); await animate(m); if (S.dead) return;
-      S.pos = C.apply(S.pos, m); S.log.push(note); S.last = m; if (m.promo) sfx.crown(); render();
+      S.pos = C.apply(S.pos, m); S.log.push(note); S.last = m; if (m.promo) { sfx.crown(); const ce = sqs[m.path[m.path.length - 1]]; if (P.fx && ce) P.fx.sparkle(ce, { colors: ['#ffd166', '#fff3b0', '#ffae2a'] }); } render();
       const st = C.status(S.pos); if (st.over) return finish(st); refreshStatus(); if (S.pos.turn !== S.human) engine();
     }
     function finish(st) {
       S.over = true; S.busy = false; const win = st.winner === S.human, draw = st.winner === null;
-      status(draw ? 'Draw' : win ? 'You win!' : 'Engine wins', st.reason); if (draw) sfx.draw(); else if (win) sfx.win(2); else sfx.lose();
+      status(draw ? 'Draw' : win ? 'You win!' : 'Engine wins', st.reason); if (draw) sfx.draw(); else if (win) { sfx.win(2); if (P.fx) { P.fx.fireworks(5); P.fx.confetti(90); } } else sfx.lose();
       setTimeout(() => { if (S.dead) return; const m = el('div', 'modal'); m.innerHTML = `<div class="card"><h3>${draw ? 'Draw' : win ? 'You win!' : 'Engine wins'}</h3><p>${st.reason}</p><div class="row"><button class="btn gold" data-a="n">New game</button><button class="btn" data-a="c">Close</button></div></div>`; m.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a || e.target === m) { m.remove(); if (a && a.dataset.a === 'n') newGame(S.human); } }); document.body.appendChild(m); S.modal = m; }, 700);
     }
     function engine() {

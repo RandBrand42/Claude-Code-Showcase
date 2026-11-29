@@ -112,7 +112,7 @@
       const best = !r.uncontested ? r.hands[S.winners[0]].name : 'everyone else folded'; msgEl(S.winners.map(seatName).join(' & ') + (S.winners.length > 1 ? ' split' : ' wins'), lines.join(' · ') + ' - ' + best);
       addLog('<b>' + lines.join('; ') + '</b>' + (r.uncontested ? '' : ' (' + best + ')'));
       if (!r.uncontested) for (const id of Object.keys(r.hands)) if (+id !== S.winners[0]) addLog(seatName(+id) + ': ' + r.hands[id].name);
-      if (S.winners.includes(S.human)) { sfx.win(S.winners.length === 1 ? 2 : 1); sfx.chips(8); } else { sfx.chips(5); }
+      if (S.winners.includes(S.human)) { sfx.win(S.winners.length === 1 ? 2 : 1); sfx.chips(8); if (P.fx) { P.fx.burst(innerWidth / 2, innerHeight * 0.55, { n: 44, speed: 6.5, ring: 130 }); if (S.winners.length === 1 && best && /flush|full|four|straight|royal/i.test(best)) P.fx.fireworks(3); } } else { sfx.chips(5); }
       await sleep(600);
     }
     function nextButton() {
@@ -122,7 +122,7 @@
       const t = S.t, youOut = t.players[S.human].out, alive = t.players.filter((p) => !p.out), place = youOut ? t.players.filter((p) => p.out).length === t.players.length ? 4 : alive.length + 1 : 1;
       const m = el('div', 'modal'), title = !youOut && alive.length === 1 ? 'You win the tournament!' : 'You were eliminated';
       m.innerHTML = `<div class="card"><h3>${title}</h3><p>${youOut ? 'You finished in place ' + Math.min(4, place) + ' of 4.' : 'You outlasted all three opponents in ' + t.handNo + ' hands.'}</p><div class="row"><button class="btn gold" data-a="n">New tournament</button><button class="btn" data-a="c">Close</button></div></div>`;
-      m.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a || e.target === m) { m.remove(); if (a && a.dataset.a === 'n') newTournament(); } }); document.body.appendChild(m); S.modal = m; if (youOut) sfx.lose(); else { sfx.win(2); sfx.chips(12); }
+      m.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a || e.target === m) { m.remove(); if (a && a.dataset.a === 'n') newTournament(); } }); document.body.appendChild(m); S.modal = m; if (youOut) sfx.lose(); else { sfx.win(2); sfx.chips(12); if (P.fx) { P.fx.fireworks(6); P.fx.confetti(120); } }
     }
     $('#pNew', root).addEventListener('click', () => { sfx.click(); if (S.modal) S.modal.remove(); newTournament(); });
     $('#pOddsBtn', root).addEventListener('click', (e) => { S.odds = !S.odds; e.currentTarget.textContent = S.odds ? 'On' : 'Off'; e.currentTarget.setAttribute('aria-pressed', S.odds); sfx.click(); odds(); });

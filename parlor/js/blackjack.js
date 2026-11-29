@@ -103,7 +103,7 @@
       S.sess.net += net; S.sess.rounds++; S.sess.wins += wins;
       const headline = bjHit ? 'Blackjack!' : net > 0 ? 'You win ' + P.fmt(net) : net < 0 ? (S.hands.every((h) => B.value(h.cards, h.split).bust) ? 'Bust' : 'Dealer wins') : 'Push';
       msg(headline, net > 0 ? 'Paid to your credits' : net < 0 ? 'Lost ' + P.fmt(-net) : 'Bet returned');
-      if (bjHit) sfx.blackjack(); else if (net > 0) { sfx.win(1); sfx.chips(6); } else if (net < 0) { if (S.hands.every((h) => B.value(h.cards, h.split).bust)) sfx.bust(); else sfx.lose(); } else sfx.push();
+      if (bjHit) { sfx.blackjack(); if (P.fx) { P.fx.fireworks(3); P.fx.confetti(70); } } else if (net > 0) { sfx.win(1); sfx.chips(6); if (P.fx) P.fx.burst(innerWidth / 2, innerHeight * 0.6, { n: 40, speed: 6, ring: 120 }); } else if (net < 0) { if (S.hands.every((h) => B.value(h.cards, h.split).bust)) sfx.bust(); else sfx.lose(); } else sfx.push();
       S.phase = 'bet'; S.bet = 0; draw(); S.hands.forEach((h) => { h.bet = 0; });
     }
     $('#bjHintBtn', root).addEventListener('click', (e) => { S.hint = !S.hint; e.currentTarget.textContent = S.hint ? 'On' : 'Off'; e.currentTarget.setAttribute('aria-pressed', S.hint); sfx.click(); draw(); });

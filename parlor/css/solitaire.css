@@ -2,7 +2,7 @@
 .g-solitaire { --cw: min(118px, calc((100vw - 72px) / 7.7)); --gap: calc(var(--cw) * .14); --ofd: calc(var(--cw) * .2); --ofu: calc(var(--cw) * .36); }
 .solbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 12px; }
 .solbar .stats { margin-left: auto; display: flex; gap: 18px; font: 700 14px var(--mono); color: var(--ink2); } .solbar .stats b { color: var(--brass2); }
-.solfelt { position: relative; border-radius: 24px; padding: clamp(10px, 2vw, 26px); background: radial-gradient(120% 100% at 50% 0%, #1f8a55 0%, #0f5b37 55%, #093d25 100%); border: 12px solid #4a2a14; box-shadow: 0 0 0 2px #1a0f07, 0 0 0 4px #b8892f inset, 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 80px rgba(0, 0, 0, .4); min-height: 72vh; user-select: none; touch-action: none; }
+.solfelt { position: relative; border-radius: 24px; padding: clamp(10px, 2vw, 26px); background: radial-gradient(120% 100% at 50% 0%, var(--f1, #1f8a55) 0%, var(--f2, #0f5b37) 55%, var(--f3, #093d25) 100%); border: 12px solid var(--rail, #4a2a14); box-shadow: 0 0 0 2px #1a0f07, 0 0 0 4px var(--trim, #b8892f) inset, 0 30px 80px rgba(0, 0, 0, .6), inset 0 0 80px rgba(0, 0, 0, .4); min-height: 72vh; user-select: none; touch-action: none; }
 .soltop { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; margin-bottom: calc(var(--gap) * 1.6); }
 .soltab { display: grid; grid-template-columns: repeat(7, var(--cw)); gap: var(--gap); justify-content: center; align-items: stretch; min-height: calc(var(--cw) * 4.4); }
 .pile { position: relative; width: var(--cw); min-height: calc(var(--cw) * 1.43); border-radius: calc(var(--cw) * .09); }
