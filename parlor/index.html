@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PARLOR - six games, one room</title>
+<meta name="description" content="A game parlor with a chess engine, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot machine. Play credits only, synthesized sound, zero dependencies.">
+<meta name="theme-color" content="#0c0a10">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121018'/%3E%3Cpath d='M16 5l8 11-8 11-8-11z' fill='%23e7b86a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/chess.css">
+<link rel="stylesheet" href="css/checkers.css">
+<link rel="stylesheet" href="css/blackjack.css">
+<link rel="stylesheet" href="css/poker.css">
+<link rel="stylesheet" href="css/solitaire.css">
+<link rel="stylesheet" href="css/slots.css">
+</head>
+<body>
+<div class="room" aria-hidden="true"></div>
+
+<header class="top" id="top">
+  <a class="brand" href="#" id="brand" aria-label="Parlor lobby"><span class="gem"></span><b>PARLOR</b></a>
+  <nav class="tabs" id="tabs" aria-label="Games"></nav>
+  <div class="tools">
+    <button class="chipbank" id="bankBtn" type="button" title="Play credits (not real money). Click for options." aria-haspopup="menu"><i class="coin"></i><span id="bankAmt">10,000</span></button>
+    <div class="vol"><button class="iconbtn" id="sndBtn" type="button" aria-label="Sound on/off" title="Sound on/off"></button><input id="volRange" type="range" min="0" max="1" step="0.05" aria-label="Volume"></div>
+  </div>
+  <div class="menu" id="bankMenu" hidden role="menu">
+    <p>Play credits only. They have no cash value and cannot be bought.</p>
+    <button type="button" id="bankReset" role="menuitem">Reset to 10,000 credits</button>
+  </div>
+</header>
+
+<main id="stage" class="stage"></main>
+
+<footer class="foot" id="foot">Play credits only: no real money, no purchases, no prizes. Games of chance here are simulations for entertainment.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/sfx.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/app.js"></script>
+<script src="js/chess-engine.js"></script>
+<script src="js/chess-puzzles.js"></script>
+<script src="js/chess.js"></script>
+<script src="js/checkers-core.js"></script>
+<script src="js/checkers.js"></script>
+<script src="js/blackjack-core.js"></script>
+<script src="js/blackjack.js"></script>
+<script src="js/poker-core.js"></script>
+<script src="js/poker.js"></script>
+<script src="js/solitaire-core.js"></script>
+<script src="js/solitaire.js"></script>
+<script src="js/slots-core.js"></script>
+<script src="js/slots.js"></script>
+<script>Parlor.start();</script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-left" data-offset="14,40" data-offset-mobile="8,8"></script>
+</body>
+</html>
