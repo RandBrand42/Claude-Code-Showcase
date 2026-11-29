@@ -1,6 +1,6 @@
 # Claude Code Showcase
 
-### Ten interactive apps. Written by hand. Zero runtime dependencies.
+### Fifteen interactive apps. Written by hand. Zero runtime dependencies.
 
 A game room with a chess engine, checkers, blackjack, poker, solitaire and a slot machine. A fluid-dynamics instrument that paints with light. A neural network you can watch think. A synthesizer and drum
 machine made of math. A gravity simulator you can rewind. A notebook whose notes grow into a galaxy. A laser puzzle
@@ -12,7 +12,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 
 | | |
 |---|---|
-| **Apps** | 10 |
+| **Apps** | 15 |
 | **Source files** | 97 (HTML, CSS, JS) |
 | **Lines of code** | about 24,000 |
 | **Runtime dependencies** | 0 |
@@ -31,6 +31,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 1. [Quick start](#1-quick-start)
 2. [Meet the apps](#2-meet-the-apps)
    - [Parlor](#parlor---six-games-one-room) - chess engine, checkers, blackjack, poker, solitaire and a Hold & Spin slot
+   - [Gridline](#gridline---a-spreadsheet-engine), [Kernel](#kernel---a-language-you-can-watch-run), [Loom](#loom---a-vector-canvas-two-tabs-edit-together), [Terra](#terra---a-procedural-planet), [Aether](#aether---a-path-tracer-that-refines-as-you-watch)
    - [Fluxfield](#fluxfield---liquid-light) - GPU fluid and light instrument
    - [Neuron Forge](#neuron-forge---watch-a-network-learn) - a neural network that learns in front of you
    - [Resonance](#resonance---a-studio-made-of-math) - synth, drum machine and sequencer
@@ -111,6 +112,56 @@ sounds are rendered offline and measured. About 3,100 dense lines.
 > original game in a familiar style; a real gambling product would need legal and regulatory review.
 
 [Full README](parlor/README.md) | [Launch](parlor/index.html)
+
+---
+
+### Gridline - a spreadsheet engine
+
+![Gridline](gridline/screenshots/hero.png)
+
+**The pitch.** A calm, fast spreadsheet over an invented project portfolio: a canvas grid that scrolls 100,000 rows, a formula engine (tokenizer, Pratt parser, 119 function names) with incremental dependency-graph recalculation, live charts, a pivot panel, sparklines and conditional formats. **Verified by** 484 unit assertions (every function exercised, recalculation order, cycles, 100,000 formulas recalculated in about half a second, a single-cell edit in under a millisecond). Painting a frame of the grid takes about 2 ms; real 60 fps was not measured on a real display.
+
+[Full README](gridline/README.md) | [Launch](gridline/index.html)
+
+---
+
+### Kernel - a language you can watch run
+
+![Kernel](kernel/screenshots/hero.png)
+
+**The pitch.** A small JavaScript-flavoured language with a hand-written lexer, parser, compiler and bytecode VM, a mark-and-sweep garbage collector you can step through, and a time-travel debugger that runs programs backwards while the call stack, bytecode and heap graph animate. **Verified by** 244 test programs plus 9 tutorials (663 checks), 28 GC checks, 219 time-travel checks and a fuzz run of 9,539 random inputs that never crashed or hung the host.
+
+[Full README](kernel/README.md) | [Launch](kernel/index.html)
+
+---
+
+### Loom - a vector canvas two tabs edit together
+
+![Loom](loom/screenshots/collab-a.png)
+
+**The pitch.** A Figma-style design canvas (Bezier pen, snapping guides, layers, gradients) whose document is a CRDT: open a second tab and edit the same file live, with named cursors, offline-then-merge and per-user undo. **Verified by** a convergence fuzz test (60 runs, about 145,000 operations, dropped, duplicated and reordered messages, partitions: all replicas identical) and a real two-tab test in headless Edge (57 checks). It works between tabs of one browser on one machine only; there is no server.
+
+[Full README](loom/README.md) | [Launch](loom/index.html)
+
+---
+
+### Terra - a procedural planet
+
+![Terra](terra/screenshots/hero.png)
+
+**The pitch.** Every seed is a new world: plate tectonics, erosion and rivers, a monthly climate model with rain shadows, a Whittaker biome table and a WebGL2 renderer with atmosphere scattering, clouds and a moon. **Verified by** determinism (same seed, same planet, in the worker and on the main thread), rivers that always end in water, climate sanity and biome coverage (51 checks). Speed was measured in a software-rendered browser only.
+
+[Full README](terra/README.md) | [Launch](terra/index.html)
+
+---
+
+### Aether - a path tracer that refines as you watch
+
+![Aether](aether/screenshots/hero.png)
+
+**The pitch.** A progressive path tracer in a single hand-written WebGL2 shader: next-event estimation with multiple importance sampling, GGX metals, glass, SDF shapes and a physical sky. Drag objects, pull focus and watch the noise resolve. **Verified by** energy tests on a CPU reference tracer (a white furnace converges, BRDFs never gain energy), the GPU kernel matching the CPU image within 0.7%, and float read-backs with zero NaN or negative pixels. Real-GPU speed was not measured.
+
+[Full README](aether/README.md) | [Launch](aether/index.html)
 
 ---
 
@@ -374,6 +425,11 @@ Every app folder follows the same shape: `index.html`, `css/`, `js/`, `screensho
 | Prism | click / tap rotates, `H` hint, `Ctrl+Z` undo, `?` help; "Dark Side look" button on the title and pause menu |
 | Infinitum | `T` tour, `P` palette, `J` Julia, `?` help |
 | Atmos | `C` city, `D` scenes, `Space` time-lapse, `?` help |
+| Gridline | arrows, `Enter`, `F2`, `Ctrl+Z`, `?` help |
+| Kernel | `F10` step over, `F11` step into, `?` help |
+| Loom | `V R O L P T` tools, `Ctrl+D`, `Ctrl+G`, `?` help |
+| Terra | `1`-`7` view modes, drag to orbit, wheel to zoom |
+| Aether | `1`-`4` scenes, drag to orbit, `?` help |
 | Parlor | `Space` spins the slot; `F` / `C` fold / call at poker; `Ctrl+Z` undo, `H` hint in solitaire; arrow keys review a chess game |
 | Meridian | `g` then `o/r/g/f/p/l` navigates, `T` theme, `Ctrl+K` palette, `?` help |
 

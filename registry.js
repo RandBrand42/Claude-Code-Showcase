@@ -8,15 +8,15 @@ window.SHOWCASE_REGISTRY = {
   "stats": [
     [
       "apps",
-      10
+      15
     ],
     [
       "source files",
-      147
+      252
     ],
     [
       "lines of code",
-      30115
+      48592
     ],
     [
       "runtime dependencies",
@@ -29,8 +29,9 @@ window.SHOWCASE_REGISTRY = {
       "name": "Parlor",
       "kind": "Games",
       "tagline": "Six games, one room",
-      "description": "Chess with a from-scratch engine, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot machine with progressive jackpots. All synthesized sound, play credits only.",
+      "description": "Chess with a from-scratch engine and true 3D pieces, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot with a fire-breathing dragon. A 3D look with a 2D switch, themes, eight card backs and six sound packs. Play credits only.",
       "tech": [
+        "3D ray-marched pieces",
         "Chess engine",
         "Web Audio",
         "Game AI",
@@ -40,10 +41,100 @@ window.SHOWCASE_REGISTRY = {
       "hue": 38,
       "order": 5,
       "feature": true,
+      "added": "2026-11-29",
       "image": "assets/thumbs/parlor.webp",
       "readme": true,
-      "files": 35,
-      "lines": 3140
+      "files": 42,
+      "lines": 3916
+    },
+    {
+      "id": "gridline",
+      "name": "Gridline",
+      "kind": "Productivity",
+      "tagline": "A spreadsheet engine in a browser tab",
+      "description": "A fast, calm spreadsheet over an invented project portfolio: a canvas grid that scrolls 100,000 rows, a formula engine with 119 function names and incremental dependency-graph recalculation, live charts, pivots, sparklines and conditional formats.",
+      "tech": [
+        "Formula engine",
+        "Dependency graph",
+        "Canvas grid",
+        "Pivot tables",
+        "Zero dependencies"
+      ],
+      "hue": 168,
+      "order": 6,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/gridline.webp",
+      "readme": true,
+      "files": 24,
+      "lines": 3660
+    },
+    {
+      "id": "kernel",
+      "name": "Kernel",
+      "kind": "Engines",
+      "tagline": "A language you can watch run",
+      "description": "Kern is a small JavaScript-flavoured language with a hand-written lexer, parser, compiler and bytecode VM, a real mark-and-sweep garbage collector you can step through, and a time-travel debugger that runs programs backwards. Call stack, bytecode and heap graph move as it executes.",
+      "tech": [
+        "Compiler",
+        "Bytecode VM",
+        "Garbage collector",
+        "Time-travel debugging",
+        "Canvas graph layout"
+      ],
+      "hue": 168,
+      "order": 7,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/kernel.webp",
+      "readme": true,
+      "files": 18,
+      "lines": 4881
+    },
+    {
+      "id": "loom",
+      "name": "Loom",
+      "kind": "Creative",
+      "tagline": "A vector canvas two tabs edit together",
+      "description": "A Figma-style design canvas with a Bezier pen, snapping guides, layers and gradients, whose document is a CRDT: open a second tab and edit the same file live, go offline, and merge. No server, no dependencies.",
+      "tech": [
+        "CRDT",
+        "BroadcastChannel",
+        "Canvas 2D",
+        "Bezier paths",
+        "IndexedDB"
+      ],
+      "hue": 162,
+      "order": 8,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/loom.webp",
+      "readme": true,
+      "files": 23,
+      "lines": 3659
+    },
+    {
+      "id": "terra",
+      "name": "Terra",
+      "kind": "Visual",
+      "tagline": "Every seed is a new world",
+      "description": "A procedural planet generator: plate tectonics, erosion, river networks, climate and biomes computed in a Web Worker, drawn with hand-written WebGL2 shaders. Spin it, zoom down to the ground, click anywhere for a twelve-month climate chart, and step through the seasons.",
+      "tech": [
+        "WebGL2",
+        "GLSL",
+        "Plate tectonics",
+        "Hydrology",
+        "Climate model",
+        "Web Workers"
+      ],
+      "hue": 205,
+      "order": 9,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/terra.webp",
+      "readme": true,
+      "files": 15,
+      "lines": 2318
     },
     {
       "id": "fluxfield",
@@ -64,6 +155,28 @@ window.SHOWCASE_REGISTRY = {
       "readme": true,
       "files": 9,
       "lines": 2125
+    },
+    {
+      "id": "aether",
+      "name": "Aether",
+      "kind": "Visual",
+      "tagline": "A path tracer that refines as you watch",
+      "description": "A real-time progressive path tracer in a single hand-written WebGL2 shader: next-event estimation with MIS, GGX metals, tinted glass, SDF shapes and a physical sky. Drag objects, pull focus, and watch noise resolve into a photograph.",
+      "tech": [
+        "WebGL2",
+        "Path tracing",
+        "GLSL",
+        "SDF",
+        "Monte Carlo"
+      ],
+      "hue": 32,
+      "order": 11,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/aether.webp",
+      "readme": true,
+      "files": 18,
+      "lines": 3183
     },
     {
       "id": "meridian",

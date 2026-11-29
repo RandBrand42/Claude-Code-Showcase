@@ -1,5 +1,22 @@
 # Changelog
 
+## Round 5 - Parlor 3D, and five flagship apps
+
+| Area | Change | Evidence |
+|---|---|---|
+| **Parlor** | A **3D look** (default) with a 2D switch; per-game themes; **eight card backs** (including Fire Dragon); **six sound packs**; chess pieces rendered as true 3D shapes (ray-marched signed distance fields, four materials); a **procedural fire-breathing dragon** on slot features, wins and jackpots; shared fireworks, confetti and sparkles; phone fix: the chess board stays pinned and stepping through moves no longer scrolls the page; first / previous / next / live review buttons. | look.test.mjs 657 checks; 270 of 270 sound renders (45 sounds x 6 packs) measured; every game and theme driven at desktop and phone width, 0 console errors |
+| **Gallery** | Hero and footer copy made accurate (not "single session", not "no network"); "New" ribbon from an `added` date in app.json; registry passes `added` through. | |
+| **Gridline (new)** | Spreadsheet engine: 119 functions, dependency graph, 100,000-row canvas grid, charts, pivots. | 484 assertions |
+| **Kernel (new)** | A language with bytecode VM, stepping GC and time-travel debugger. | 244 programs + 9 tutorials, GC and time-travel tests, 9,539-input fuzz |
+| **Loom (new)** | Vector canvas with CRDT sync between tabs. | 60 convergence-fuzz runs (~145k ops), real two-tab test |
+| **Terra (new)** | Procedural planet. | determinism, rivers end in water, worker parity, 51 checks |
+| **Aether (new)** | Progressive path tracer. | furnace and BRDF energy tests, GPU matches CPU within 0.7%, no NaN pixels |
+| **Suite** | `npm test`: 15 pages with 0 console errors and 49 of 49 checks. | |
+
+**Investigated: the repeated header in full-page screenshots (plan item A3).** It reappeared in Parlor, Kernel and Loom captures and disappeared when a warm-up capture was taken first, and the page has a single header element, so it is a capture artefact of the test harness, not a layout bug.
+
+**Not verified:** how any sound *sounds*; how the dragon and effects animate on real hardware; real-GPU speed for Terra and Aether (software rendering only); Firefox, Safari and real touch devices for all new apps; Loom between two machines (by design it only works within one browser).
+
 ## Round 4 - Parlor and a regression gate
 
 | Area | Change | Evidence |

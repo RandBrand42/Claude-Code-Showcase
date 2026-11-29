@@ -70,7 +70,7 @@ for (const d of fs.readdirSync(root, { withFileTypes: true })) {
 
   apps.push({
     id: d.name, name: m.name, kind: m.kind, tagline: m.tagline, description: m.description,
-    tech: m.tech || [], hue: m.hue ?? 220, order: m.order ?? 1000, feature: !!m.feature, added: /^d{4}-d{2}-d{2}$/.test(m.added || "") ? m.added : undefined,
+    tech: m.tech || [], hue: m.hue ?? 220, order: m.order ?? 1000, feature: !!m.feature, added: /^\d{4}-\d{2}-\d{2}$/.test(m.added || "") ? m.added : undefined,
     image: thumb ? `assets/thumbs/${d.name}.webp` : hero ? `${d.name}/screenshots/hero.png` : '',
     readme: fs.existsSync(path.join(dir, 'README.md')),
     files: files.length, lines,

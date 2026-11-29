@@ -2,7 +2,7 @@
   "name": "Aether",
   "kind": "Visual",
   "hue": 32,
-  "order": 10,
+  "order": 11,
   "feature": true,
   "tagline": "A path tracer that refines as you watch",
   "description": "A real-time progressive path tracer in a single hand-written WebGL2 shader: next-event estimation with MIS, GGX metals, tinted glass, SDF shapes and a physical sky. Drag objects, pull focus, and watch noise resolve into a photograph.",
