@@ -97,3 +97,8 @@ body[data-look="3d"] .panel { box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset
 @media (prefers-reduced-motion: reduce) { .embers i { animation: none; opacity: 0; } }
 .fxlayer { z-index: 96; }
 .jpshow > div { position: relative; z-index: 1; }
+
+.art.has3d svg g[font-size] { display: none; }
+.p3art { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 4%; padding-bottom: 6%; }
+.p3art img { height: 92%; width: auto; filter: drop-shadow(0 8px 8px rgba(0,0,0,.5)); animation: rise .6s var(--ease) both; }
+.p3art img:nth-child(3) { height: 66%; }

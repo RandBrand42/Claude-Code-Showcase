@@ -53,6 +53,8 @@
       tiles.appendChild(t);
     });
     el.appendChild(wrap);
+    // the chess tile swaps its flat glyphs for the 3D pieces once they have been rendered (the same cache the chess table uses)
+    if (P.look && P.look.mode === '3d' && P.pieces3d) { const th = P.look.theme('chess'); P.pieces3d.load((th && th.mat) || 'wood').then((m) => { const art = $('.tile[href="#chess"] .art', wrap); if (!art || !art.isConnected) return; art.classList.add('has3d'); art.insertAdjacentHTML('beforeend', '<div class="p3art">' + ['wN', 'bQ', 'wP'].map((k) => '<img alt="" src="' + m[k] + '">').join('') + '</div>'); }).catch(() => {}); }
   }
 
   /* ---------------------------------------------------------------- router */

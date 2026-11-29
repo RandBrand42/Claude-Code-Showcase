@@ -16,6 +16,7 @@
  *   hue          0-360 accent colour for the card           (default 220)
  *   order        sort position, lower first                  (default 1000)
  *   feature      true = visually featured                    (default false)
+ *   added        YYYY-MM-DD; apps added within the last 45 days get a "New" ribbon on the gallery card
  *
  * Optional per-app assets: screenshots/hero.png and README.md. Optional gallery thumbnail:
  * assets/thumbs/<folder>.webp (made by tools/make-thumbs.scenario.mjs; falls back to hero.png).
@@ -69,7 +70,7 @@ for (const d of fs.readdirSync(root, { withFileTypes: true })) {
 
   apps.push({
     id: d.name, name: m.name, kind: m.kind, tagline: m.tagline, description: m.description,
-    tech: m.tech || [], hue: m.hue ?? 220, order: m.order ?? 1000, feature: !!m.feature,
+    tech: m.tech || [], hue: m.hue ?? 220, order: m.order ?? 1000, feature: !!m.feature, added: /^d{4}-d{2}-d{2}$/.test(m.added || "") ? m.added : undefined,
     image: thumb ? `assets/thumbs/${d.name}.webp` : hero ? `${d.name}/screenshots/hero.png` : '',
     readme: fs.existsSync(path.join(dir, 'README.md')),
     files: files.length, lines,
