@@ -1,0 +1,11 @@
+{
+  "name": "Kernel",
+  "kind": "Engines",
+  "hue": 168,
+  "order": 7,
+  "feature": true,
+  "tagline": "A language you can watch run",
+  "description": "Kern is a small JavaScript-flavoured language with a hand-written lexer, parser, compiler and bytecode VM, a real mark-and-sweep garbage collector you can step through, and a time-travel debugger that runs programs backwards. Call stack, bytecode and heap graph move as it executes.",
+  "tech": ["Compiler", "Bytecode VM", "Garbage collector", "Time-travel debugging", "Canvas graph layout"],
+  "added": "2026-11-29"
+}
