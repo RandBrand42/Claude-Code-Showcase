@@ -1,6 +1,6 @@
 # Claude Code Showcase
 
-### Fifteen interactive apps. Written by hand. Zero runtime dependencies.
+### Seventeen interactive apps. Written by hand. Zero runtime dependencies.
 
 A game room with a chess engine, checkers, blackjack, poker, solitaire and a slot machine. A fluid-dynamics instrument that paints with light. A neural network you can watch think. A synthesizer and drum
 machine made of math. A gravity simulator you can rewind. A notebook whose notes grow into a galaxy. A laser puzzle
@@ -12,7 +12,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 
 | | |
 |---|---|
-| **Apps** | 15 |
+| **Apps** | 17 |
 | **Source files** | 97 (HTML, CSS, JS) |
 | **Lines of code** | about 24,000 |
 | **Runtime dependencies** | 0 |
@@ -31,7 +31,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 1. [Quick start](#1-quick-start)
 2. [Meet the apps](#2-meet-the-apps)
    - [Parlor](#parlor---six-games-one-room) - chess engine, checkers, blackjack, poker, solitaire and a Hold & Spin slot
-   - [Gridline](#gridline---a-spreadsheet-engine), [Kernel](#kernel---a-language-you-can-watch-run), [Loom](#loom---a-vector-canvas-two-tabs-edit-together), [Terra](#terra---a-procedural-planet), [Aether](#aether---a-path-tracer-that-refines-as-you-watch)
+   - [Gridline](#gridline---a-spreadsheet-engine), [Kernel](#kernel---a-language-you-can-watch-run), [Loom](#loom---a-vector-canvas-two-tabs-edit-together), [Terra](#terra---a-procedural-planet), [Aether](#aether---a-path-tracer-that-refines-as-you-watch), [Cartograph](#cartograph---routing-and-live-traffic-on-a-city-that-does-not-exist), [Tuner](#tuner---a-tuner-that-shows-its-working)
    - [Fluxfield](#fluxfield---liquid-light) - GPU fluid and light instrument
    - [Neuron Forge](#neuron-forge---watch-a-network-learn) - a neural network that learns in front of you
    - [Resonance](#resonance---a-studio-made-of-math) - synth, drum machine and sequencer
@@ -162,6 +162,26 @@ sounds are rendered offline and measured. About 3,100 dense lines.
 **The pitch.** A progressive path tracer in a single hand-written WebGL2 shader: next-event estimation with multiple importance sampling, GGX metals, glass, SDF shapes and a physical sky. Drag objects, pull focus and watch the noise resolve. **Verified by** energy tests on a CPU reference tracer (a white furnace converges, BRDFs never gain energy), the GPU kernel matching the CPU image within 0.7%, and float read-backs with zero NaN or negative pixels. Real-GPU speed was not measured.
 
 [Full README](aether/README.md) | [Launch](aether/index.html)
+
+---
+
+### Cartograph - routing and live traffic on a city that does not exist
+
+![Cartograph](cartograph/screenshots/hero.png)
+
+**The pitch.** A procedurally generated city (river, harbour, bridges, expressways, thousands of buildings) routed by Dijkstra, A* and contraction hierarchies, with a four-thousand-car traffic simulation that fills the streets. Drop incidents, draw isochrones, read turn-by-turn directions and watch the search frontier. **Verified by** 230 checks: identical shortest-path costs from all four engines on 2,400 random pairs across three seeds, congested re-routing that matches Dijkstra, simulation invariants (no overlaps, no red-light crossings in about 400,000 junction crossings) and isochrones checked against Dijkstra at 45,000 sampled points. Contraction hierarchies settle about 22x fewer nodes and run about 9x faster than Dijkstra. Not verified on a real GPU, with touch pinch, or in browsers other than Edge.
+
+[Full README](cartograph/README.md) | [Launch](cartograph/index.html)
+
+---
+
+### Tuner - a tuner that shows its working
+
+![Tuner](tuner/screenshots/hero.png)
+
+**The pitch.** Two independent pitch detectors (YIN and McLeod) running side by side, a live log-frequency spectrogram, guitar, bass, ukulele and voice modes with a vibrato readout, three temperaments, a hold-the-note game, and a demo instrument so it works without a microphone. Audio is analysed in the page and never leaves the device. **Verified by** about 720 node checks (sine accuracy from A0 to C8 median 0.001 cent in the guitar range, 0% false pitches on silence and noise, FFT against a naive DFT to 1e-9) and the demo sources driven end to end in a browser. No real microphone or instrument was available.
+
+[Full README](tuner/README.md) | [Launch](tuner/index.html)
 
 ---
 
@@ -430,6 +450,8 @@ Every app folder follows the same shape: `index.html`, `css/`, `js/`, `screensho
 | Loom | `V R O L P T` tools, `Ctrl+D`, `Ctrl+G`, `?` help |
 | Terra | `1`-`7` view modes, drag to orbit, wheel to zoom |
 | Aether | `1`-`4` scenes, drag to orbit, `?` help |
+| Cartograph | `R` route, `I` reach, `X` incident, `Space` pause, `?` help |
+| Tuner | `?` help lists every shortcut |
 | Parlor | `Space` spins the slot; `F` / `C` fold / call at poker; `Ctrl+Z` undo, `H` hint in solitaire; arrow keys review a chess game |
 | Meridian | `g` then `o/r/g/f/p/l` navigates, `T` theme, `Ctrl+K` palette, `?` help |
 

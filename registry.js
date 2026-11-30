@@ -8,15 +8,15 @@ window.SHOWCASE_REGISTRY = {
   "stats": [
     [
       "apps",
-      15
+      17
     ],
     [
       "source files",
-      252
+      312
     ],
     [
       "lines of code",
-      48592
+      58557
     ],
     [
       "runtime dependencies",
@@ -29,14 +29,16 @@ window.SHOWCASE_REGISTRY = {
       "name": "Parlor",
       "kind": "Games",
       "tagline": "Six games, one room",
-      "description": "Chess with a from-scratch engine and true 3D pieces, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot with a fire-breathing dragon. A 3D look with a 2D switch, themes, eight card backs and six sound packs. Play credits only.",
+      "description": "Chess with a from-scratch engine and true 3D pieces, checkers, blackjack, Texas hold'em, Klondike solitaire and a Hold & Spin slot in a blurred luxury-casino lobby with a lit, fire-breathing dragon. A 3D look with a 2D switch, themes, eight card backs, six sound packs and collectible cash-out vouchers. Play credits only.",
       "tech": [
         "3D ray-marched pieces",
         "Chess engine",
         "Web Audio",
         "Game AI",
         "Canvas",
-        "Web Workers"
+        "Web Workers",
+        "Depth-of-field canvas",
+        "Code 128 barcodes"
       ],
       "hue": 38,
       "order": 5,
@@ -44,8 +46,8 @@ window.SHOWCASE_REGISTRY = {
       "added": "2026-11-29",
       "image": "assets/thumbs/parlor.webp",
       "readme": true,
-      "files": 42,
-      "lines": 3916
+      "files": 50,
+      "lines": 6009
     },
     {
       "id": "gridline",
@@ -179,6 +181,52 @@ window.SHOWCASE_REGISTRY = {
       "lines": 3183
     },
     {
+      "id": "cartograph",
+      "name": "Cartograph",
+      "kind": "Engines",
+      "tagline": "Routing and live traffic on a city that does not exist",
+      "description": "A procedurally generated city with rivers, a harbour, districts, bridges and expressways, routed by Dijkstra, A* and contraction hierarchies that re-customise as a four-thousand-car traffic simulation fills the streets. Drop incidents, draw isochrones, and read turn-by-turn directions.",
+      "tech": [
+        "Contraction hierarchies",
+        "A* and Dijkstra",
+        "Agent-based traffic (IDM)",
+        "Isochrones",
+        "Procedural generation",
+        "Web Worker",
+        "Canvas 2D"
+      ],
+      "hue": 200,
+      "order": 12,
+      "feature": true,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/cartograph.webp",
+      "readme": true,
+      "files": 22,
+      "lines": 3120
+    },
+    {
+      "id": "tuner",
+      "name": "Tuner",
+      "kind": "Audio",
+      "tagline": "A tuner that shows its working",
+      "description": "A microphone tuner with two independent pitch detectors (YIN and McLeod), a live log-frequency spectrogram, guitar, bass, ukulele and voice modes with vibrato readout, three temperaments, and a demo instrument so it works without a microphone. Audio is analysed in the page and never leaves the device.",
+      "tech": [
+        "Web Audio",
+        "AudioWorklet",
+        "YIN + McLeod pitch detection",
+        "Radix-2 FFT",
+        "Canvas spectrogram"
+      ],
+      "hue": 28,
+      "order": 13,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/tuner.webp",
+      "readme": true,
+      "files": 21,
+      "lines": 3294
+    },
+    {
       "id": "meridian",
       "name": "Meridian",
       "kind": "Business",
@@ -235,8 +283,8 @@ window.SHOWCASE_REGISTRY = {
       "feature": true,
       "image": "assets/thumbs/resonance.webp",
       "readme": true,
-      "files": 20,
-      "lines": 5224
+      "files": 25,
+      "lines": 5827
     },
     {
       "id": "orbital",
@@ -275,8 +323,8 @@ window.SHOWCASE_REGISTRY = {
       "feature": false,
       "image": "assets/thumbs/mnemo.webp",
       "readme": true,
-      "files": 14,
-      "lines": 3918
+      "files": 16,
+      "lines": 4688
     },
     {
       "id": "prism",
@@ -335,8 +383,8 @@ window.SHOWCASE_REGISTRY = {
       "feature": false,
       "image": "assets/thumbs/atmos.webp",
       "readme": true,
-      "files": 11,
-      "lines": 2066
+      "files": 13,
+      "lines": 2151
     }
   ]
 };

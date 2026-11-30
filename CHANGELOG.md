@@ -1,5 +1,19 @@
 # Changelog
 
+## Round 6 - Parlor casino, cash-out vouchers, polish, and two more apps
+
+| Area | Change | Evidence |
+|---|---|---|
+| **Parlor** | Slots gets a toggleable **casino-lobby background**: eight depth rows of six machine builds with spinning reels, patrons, chandeliers, haze, bokeh and continuous depth-of-field blur. A **premium fire dragon** (lit scales, depth-sorted coils, veined membrane, verlet whiskers and mane, five palettes) with curl-noise fire ribbons, breath cone, bloom and shockwaves; multi-stage fireworks, coins, flutter confetti. **Cash out** in all six games prints a thermal-paper **voucher** (Code 128 barcode, rarity foil) into a collectible **Voucher box** (filter, sort, PNG and JSON export); credit vouchers redeem once. | casino 2,381 checks, dragon 286, voucher 57; each game's cash out driven in a browser; cash out then redeem returns the exact balance; second redeem refused |
+| **Resonance** | A4: a consonance checker over 12 songs x 15 styles; strong-beat clashes **361 to 0** with identical note counts; voicing and gate fixes. A5: AudioWorklet recorder with ScriptProcessor fallback and a pure WAV validator. | consonance test with negative controls, 63 WAV checks, worklet and fallback recordings parsed and non-silent |
+| **Mnemo** | A6: IndexedDB storage with a verified, resumable one-time migration (copy, read back, checksum; old data kept 7 days) and a localStorage fallback. | 38 storage checks incl. 8 MB notebook byte for byte, failure injection; real-browser reload |
+| **Atmos** | A7: phone pass. Fixed a 78 px horizontal overflow, beach scenery hidden under the first card, tap targets; phone quality tiers (no lens ghosts, fewer specks and particles, lower canvas resolution). | 11 tier tests; 14 scenes at 375 px; drawing ops per frame down 27 to 44% |
+| **Cartograph (new)** | Procedural city, Dijkstra / A* / contraction hierarchies / customisable CH, 4,000-car IDM traffic, incidents, isochrones, directions. | 230 checks; CH settles 22x fewer nodes, 9x faster |
+| **Tuner (new)** | YIN + McLeod pitch detection, spectrogram, instrument and voice modes, demo instruments, permission explainer. | about 720 node checks; demo sources driven in a browser |
+| **Docs** | Root README: 17 apps, new sections. | |
+
+**Not verified:** how the casino, dragon and sounds look and sound in motion on real hardware; barcodes with a real scanner; a real microphone for Tuner; real GPU, touch and non-Edge browsers throughout. One intermittent result: the Parlor audio scenario once reported `zen jackpot: does not fade` while other agents loaded the machine, and passed 270 of 270 on a clean re-run.
+
 ## Round 5 - Parlor 3D, and five flagship apps
 
 | Area | Change | Evidence |
