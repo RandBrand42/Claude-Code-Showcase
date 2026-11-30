@@ -1,0 +1,10 @@
+{
+  "name": "Tabula",
+  "kind": "Engines",
+  "hue": 120,
+  "order": 15,
+  "tagline": "A database you can look inside",
+  "description": "Tabula is a relational database written from scratch: a SQL parser and cost-based optimiser, a Volcano executor, 4 KB slotted pages under a buffer pool, B+tree indexes, a write-ahead log with ARIES crash recovery and MVCC snapshot isolation. Query plans, page maps, trees, the log and two live sessions are all visible, over about 52,000 invented rows.",
+  "tech": ["SQL engine", "Cost-based optimiser", "B+trees", "ARIES recovery", "MVCC"],
+  "added": "2026-11-29"
+}

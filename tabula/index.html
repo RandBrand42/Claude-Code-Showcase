@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TABULA - a relational database you can look inside</title>
+<meta name="description" content="Tabula: a relational database engine written from scratch. SQL parser, cost-based optimiser, B+tree indexes, buffer pool, write-ahead log with crash recovery and MVCC snapshot isolation, all visible. Zero dependencies.">
+<meta name="theme-color" content="#0c110f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c110f'/%3E%3Cpath d='M7 9h18M7 16h18M7 23h18M13 7v18' stroke='%2343d98f' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tabula.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <button class="ib menu" id="menuBtn" type="button" aria-label="Open the schema and tour panel" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="brand" href="#" id="brand" aria-label="Tabula, back to the query view">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><path d="M7 10h18M7 16h18M7 22h18M13 7v18" class="ln"/><rect x="13" y="10" width="12" height="6" class="hi"/></svg>
+      <b>TABULA</b>
+    </a>
+    <nav class="views" id="views" role="tablist" aria-label="Views">
+      <button type="button" role="tab" data-view="query" class="on" aria-selected="true" title="SQL editor, results and query plans (Alt+1)"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5zM5 10h14M10 10v9"/></svg><span>Query</span></button>
+      <button type="button" role="tab" data-view="tree" aria-selected="false" title="B+tree visualiser (Alt+2)"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M12 7v4M12 11H6v6M12 11v6M12 11h6v6"/></svg><span>B+tree</span></button>
+      <button type="button" role="tab" data-view="pages" aria-selected="false" title="Pages and buffer pool (Alt+3)"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>Pages</span></button>
+      <button type="button" role="tab" data-view="wal" aria-selected="false" title="Write-ahead log, crash and recovery (Alt+4)"><svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM14 4v5h5M8 13h8M8 17h6"/></svg><span>Recovery</span></button>
+      <button type="button" role="tab" data-view="sessions" aria-selected="false" title="Two sessions, isolation demo (Alt+5)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg><span>Sessions</span></button>
+    </nav>
+    <div class="grow"></div>
+    <div class="chip" id="dbChip" title="Rows in the bookshop dataset and the buffer pool hit ratio"><i class="led"></i><b id="dbRows">...</b><span id="dbPool"></span></div>
+    <button class="ib" id="themeBtn" type="button" aria-label="Switch colour theme" title="Light / dark (Alt+T)"><svg viewBox="0 0 24 24" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg></button>
+    <button class="ib" id="helpBtn" type="button" aria-label="Help and keyboard shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+  </header>
+
+  <div class="body">
+    <aside class="side" id="side" aria-label="Schema, tour and saved queries">
+      <nav class="stabs" id="stabs" role="tablist">
+        <button type="button" role="tab" data-pane="schema" class="on" aria-selected="true">Schema</button>
+        <button type="button" role="tab" data-pane="tour" aria-selected="false">Tour</button>
+        <button type="button" role="tab" data-pane="saved" aria-selected="false">Saved</button>
+      </nav>
+      <div class="spane on" id="pane-schema"><div id="schemaList" class="schema"></div></div>
+      <div class="spane" id="pane-tour"><p class="hint">Twelve queries, from a lookup to a deliberately wrong estimate. Click one to load it, run it and read the plan.</p><ol id="tourList" class="tour"></ol></div>
+      <div class="spane" id="pane-saved">
+        <div class="sect"><h3>Snippets</h3><ul id="snipList" class="saved"></ul><p class="hint" id="snipHint">Press Ctrl+S in the editor to save the current query.</p></div>
+        <div class="sect"><h3>History</h3><ul id="histList" class="saved"></ul></div>
+      </div>
+    </aside>
+    <div class="scrim" id="scrim" hidden></div>
+
+    <main class="main" id="main">
+      <!-- ============================================================ QUERY -->
+      <section class="view on" id="view-query" role="tabpanel">
+        <div class="qsplit" id="qsplit">
+          <div class="editorbox">
+            <div class="tb">
+              <button type="button" class="btn go" id="runBtn" title="Run (Ctrl+Enter)"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg>Run<kbd>Ctrl+Enter</kbd></button>
+              <button type="button" class="btn" id="explainBtn" title="Show the plan without running (Ctrl+E)">Explain</button>
+              <button type="button" class="btn" id="analyzeBtn" title="Run and compare estimated with actual rows (Ctrl+Shift+Enter)">Explain Analyze</button>
+              <span class="sep"></span>
+              <button type="button" class="btn ghost" id="saveBtn" title="Save as snippet (Ctrl+S)">Save</button>
+              <button type="button" class="btn ghost" id="clearBtn" title="Clear the editor">Clear</button>
+              <span class="txchip" id="txChip" hidden><i class="led"></i><b id="txLabel"></b><button type="button" class="btn ghost" id="txCommit">Commit</button><button type="button" class="btn ghost" id="txRollback">Rollback</button></span>
+              <div class="grow"></div>
+              <label class="opt" title="Optimiser settings for this session"><span>Joins</span><select id="joinSel"><option value="auto">auto</option><option value="hash">hash</option><option value="nl">nested loop</option><option value="merge">merge</option><option value="inl">index NL</option></select></label>
+              <label class="opt chk" title="Turn the optimiser off: no pushdown, no reordering, no indexes"><input type="checkbox" id="optChk" checked><span>Optimiser</span></label>
+            </div>
+            <div class="editor" id="editor">
+              <div class="gutter" id="gutter" aria-hidden="true"></div>
+              <div class="codewrap"><pre class="hl" id="hl" aria-hidden="true"></pre><textarea id="sql" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="SQL editor"></textarea></div>
+            </div>
+            <div class="errbar" id="errBar" hidden role="alert"></div>
+          </div>
+          <div class="results" id="results">
+            <nav class="rtabs" id="rtabs" role="tablist">
+              <button type="button" role="tab" data-rt="results" class="on" aria-selected="true">Results <b id="rcount"></b></button>
+              <button type="button" role="tab" data-rt="plan" aria-selected="false">Plan <b id="pcount"></b></button>
+              <button type="button" role="tab" data-rt="msgs" aria-selected="false">Messages</button>
+              <div class="grow"></div><span class="rinfo" id="rinfo"></span>
+            </nav>
+            <div class="rpanes" id="rpanes">
+              <div class="rpane on" id="rp-results"><div class="grid" id="grid" tabindex="0" aria-label="Query results"></div></div>
+              <div class="rpane" id="rp-plan"><div class="plan" id="plan"></div></div>
+              <div class="rpane" id="rp-msgs"><ul class="msgs" id="msgs"></ul></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================ B+TREE -->
+      <section class="view" id="view-tree" role="tabpanel" hidden>
+        <div class="vhead"><h2>B+tree</h2><p>A real <code>BTree</code> on 4 KB pages, with room for only four keys per node so splits and merges happen where you can see them. Insert, delete or search and watch the nodes move.</p></div>
+        <div class="tbar">
+          <input id="btKey" type="number" inputmode="numeric" value="42" aria-label="Key" class="num">
+          <button class="btn go" id="btIns" type="button">Insert</button><button class="btn" id="btDel" type="button">Delete</button><button class="btn" id="btFind" type="button">Search</button>
+          <span class="sep"></span>
+          <button class="btn" id="btSeq" type="button" title="Insert the next ten keys in ascending order">+10 ascending</button><button class="btn" id="btRand" type="button">+10 random</button><button class="btn" id="btRemoveSome" type="button">Delete 5 random</button><button class="btn ghost" id="btReset" type="button">Reset</button>
+          <div class="grow"></div><label class="opt"><span>Speed</span><input type="range" id="btSpeed" min="1" max="5" value="3"></label>
+        </div>
+        <div class="treezone">
+          <div class="treebox" id="treeBox" aria-label="B+tree drawing"></div>
+          <aside class="treeside"><h3>What just happened</h3><ol class="events" id="btLog"></ol><div class="stats" id="btStats"></div></aside>
+        </div>
+        <div class="realidx">
+          <div class="rihead"><h3>A real index</h3>
+            <select id="riSel" aria-label="Index"></select>
+            <input id="riKey" type="text" class="num" placeholder="key" value="1234" aria-label="Key to look up">
+            <button class="btn" id="riGo" type="button">Look up</button>
+            <span class="hint" id="riHint"></span></div>
+          <div class="levels" id="riLevels"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ PAGES -->
+      <section class="view" id="view-pages" role="tabpanel" hidden>
+        <div class="vhead"><h2>Pages and the buffer pool</h2><p>Every square is one 4 KB page of the database: table pages in one colour per table, index pages in a lighter shade. A bright frame means the page is cached in the buffer pool, an amber dot means it has changes not yet written to disk.</p></div>
+        <div class="tbar">
+          <label class="opt"><span>Pool</span><input type="range" id="pgSize" min="8" max="512" step="8" value="128"><b id="pgSizeV">128</b></label>
+          <label class="opt"><span>Policy</span><select id="pgPolicy"><option value="lru">LRU</option><option value="clock">Clock</option></select></label>
+          <span class="sep"></span>
+          <button class="btn" data-wl="scan" type="button">Scan order_items</button><button class="btn" data-wl="lookups" type="button">500 key lookups</button><button class="btn" data-wl="hot" type="button">Hot customers x joins</button><button class="btn ghost" id="pgReset" type="button">Reset counters</button><button class="btn" id="pgCompare" type="button">Compare LRU and Clock</button>
+        </div>
+        <div class="pgzone">
+          <div class="pgmap" id="pgMap" aria-label="Page map"></div>
+          <aside class="pgside"><div class="pgstats" id="pgStats"></div><div class="pgleg" id="pgLegend"></div><div class="pgdetail" id="pgDetail"><p class="hint">Hover or tap a page for details.</p></div></aside>
+        </div>
+        <div class="pgnote" id="pgNote"></div>
+      </section>
+
+      <!-- ============================================================ WAL -->
+      <section class="view" id="view-wal" role="tabpanel" hidden>
+        <div class="vhead"><h2>Write-ahead log and crash recovery</h2><p>Every change is logged before the page it touches may be written. Start the demo to create committed and unfinished transactions, press <b>Crash now</b> to lose everything in memory, then watch ARIES recovery analyse the log, redo history and undo the unfinished work.</p></div>
+        <div class="tbar">
+          <button class="btn" id="walDemo" type="button">1. Run demo transactions</button>
+          <button class="btn" id="walCkpt" type="button">Checkpoint</button>
+          <button class="btn bad" id="walCrash" type="button">2. Crash now</button>
+          <button class="btn go" id="walRecover" type="button" disabled>3. Recover</button>
+          <button class="btn ghost" id="walStep" type="button" disabled>Step</button><button class="btn ghost" id="walPlay" type="button" disabled>Play</button>
+          <div class="grow"></div><span class="walstate" id="walState"></span>
+        </div>
+        <div class="walzone">
+          <div class="walcol"><h3>Log <small id="walInfo"></small></h3><div class="walist" id="walList" tabindex="0" aria-label="Write-ahead log records"></div></div>
+          <div class="walcol side2"><h3>Recovery</h3><div class="recov" id="recov"></div><h3>Transaction table and dirty pages</h3><div class="tables2" id="walTables"></div></div>
+        </div>
+      </section>
+
+      <!-- ============================================================ SESSIONS -->
+      <section class="view" id="view-sessions" role="tabpanel" hidden>
+        <div class="vhead"><h2>Two sessions, snapshot isolation</h2><p>Two connections to the same database, side by side. Pick a scenario and step through it, or type your own statements. Writers never wait for each other, so deadlock cannot happen: the second writer to touch a row simply loses.</p></div>
+        <div class="tbar">
+          <label class="opt"><span>Scenario</span><select id="scSel"></select></label>
+          <button class="btn go" id="scNext" type="button">Next step</button><button class="btn" id="scAll" type="button">Run all</button><button class="btn ghost" id="scReset" type="button">Reset</button>
+          <div class="grow"></div>
+        </div>
+        <div class="scnote" id="scNote"></div>
+        <div class="sess2">
+          <div class="sescol" id="sesA"></div>
+          <div class="sescol mid" id="sesMid"></div>
+          <div class="sescol" id="sesB"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="tipbox" id="tip" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="splash" id="splash" role="status" aria-live="polite"><div class="card"><svg viewBox="0 0 32 32" width="48" height="48" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><path d="M7 10h18M7 16h18M7 22h18M13 7v18" class="ln"/><rect x="13" y="10" width="12" height="6" class="hi"/></svg><h1>TABULA</h1><p id="splashMsg">Starting the engine</p><div class="bar"><i id="splashBar"></i></div></div></div>
+
+  <div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="card">
+      <header><h2 id="helpTitle">Tabula, in one minute</h2><button class="ib" id="helpClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+      <p class="lead">A relational database written from scratch, small enough to read and open enough to watch: SQL goes in at the top, pages and log records come out at the bottom. All data is invented (an online bookshop of about 52,000 rows, regenerated at every start).</p>
+      <div class="cols">
+        <div><h3>Editor</h3><dl><dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Run (the selection, if any)</dd><dt><kbd>Ctrl</kbd>+<kbd>E</kbd></dt><dd>Explain (plan only)</dd><dt><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Enter</kbd></dt><dd>Explain analyze</dd><dt><kbd>Ctrl</kbd>+<kbd>S</kbd></dt><dd>Save snippet</dd><dt><kbd>Tab</kbd></dt><dd>Indent</dd></dl></div>
+        <div><h3>App</h3><dl><dt><kbd>Alt</kbd>+<kbd>1</kbd>..<kbd>5</kbd></dt><dd>Query, B+tree, Pages, Recovery, Sessions</dd><dt><kbd>Alt</kbd>+<kbd>T</kbd></dt><dd>Light / dark</dd><dt><kbd>?</kbd></dt><dd>This help</dd><dt><kbd>Esc</kbd></dt><dd>Close</dd></dl></div>
+        <div><h3>SQL you can try</h3><dl><dt><code>EXPLAIN ANALYZE ...</code></dt><dd>plan with actual rows</dd><dt><code>SET join_method = merge</code></dt><dd>force an algorithm</dd><dt><code>BEGIN; ... ROLLBACK;</code></dt><dd>transactions, savepoints</dd><dt><code>VACUUM</code>, <code>CHECKPOINT</code></dt><dd>housekeeping</dd></dl></div>
+      </div>
+      <p class="fine">Everything runs in this page: lexer, parser, binder, optimiser, executor, pages, buffer pool, B+trees, log, recovery and transaction manager are plain JavaScript with no libraries and no network.</p>
+    </div>
+  </div>
+</div>
+
+<script src="js/lexer.js"></script>
+<script src="js/parser.js"></script>
+<script src="js/values.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/heap.js"></script>
+<script src="js/btree.js"></script>
+<script src="js/db.js"></script>
+<script src="js/executor.js"></script>
+<script src="js/binder.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/optimizer.js"></script>
+<script src="js/explain.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/tour.js"></script>
+<script src="js/ui-editor.js"></script>
+<script src="js/ui-grid.js"></script>
+<script src="js/ui-plan.js"></script>
+<script src="js/ui-tree.js"></script>
+<script src="js/ui-pages.js"></script>
+<script src="js/ui-wal.js"></script>
+<script src="js/ui-sessions.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="top-center" data-offset="0,9" data-pos-mobile="none"></script>
+</body>
+</html>
