@@ -1,0 +1,10 @@
+{
+  "name": "Quorum",
+  "kind": "Engines",
+  "hue": 300,
+  "order": 14,
+  "tagline": "A Raft cluster you can watch and break",
+  "description": "A complete Raft implementation running in a deterministic simulator: elections, replication, snapshots, membership change and linearizable reads, with chaos controls, time travel by replay from the seed, a live safety-invariant monitor and a linearizability checker. Switch on a known bug and watch the checks catch it.",
+  "tech": ["Raft consensus", "Deterministic simulation", "Linearizability checking", "Invariant monitor", "Time-travel replay", "Fault injection", "Canvas 2D"],
+  "added": "2026-11-29"
+}
