@@ -1,0 +1,11 @@
+{
+  "name": "Cartograph",
+  "kind": "Engines",
+  "hue": 200,
+  "order": 12,
+  "feature": true,
+  "tagline": "Routing and live traffic on a city that does not exist",
+  "description": "A procedurally generated city with rivers, a harbour, districts, bridges and expressways, routed by Dijkstra, A* and contraction hierarchies that re-customise as a four-thousand-car traffic simulation fills the streets. Drop incidents, draw isochrones, and read turn-by-turn directions.",
+  "tech": ["Contraction hierarchies", "A* and Dijkstra", "Agent-based traffic (IDM)", "Isochrones", "Procedural generation", "Web Worker", "Canvas 2D"],
+  "added": "2026-11-29"
+}

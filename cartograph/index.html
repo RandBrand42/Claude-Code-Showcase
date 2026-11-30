@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CARTOGRAPH - routing and live traffic on an invented city</title>
+<meta name="description" content="Cartograph: a procedurally generated city with A*, Dijkstra and contraction-hierarchy routing, a live agent-based traffic simulation, incidents, isochrones and turn-by-turn directions. Zero dependencies.">
+<meta name="theme-color" content="#0e1520">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1520'/%3E%3Cpath d='M6 24 13 8l6 11 7-9' stroke='%234cc2ff' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='13' cy='8' r='2.6' fill='%23ffb454'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/cartograph.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="brand" href="#" id="brand" aria-label="Cartograph, fit the whole city">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><path d="M6 24 13 8l6 11 7-9" class="ln"/><circle cx="13" cy="8" r="2.6" class="dt"/></svg>
+      <b>CARTOGRAPH</b><span class="city" id="cityName"></span>
+    </a>
+    <div class="tools" role="radiogroup" aria-label="Map tool">
+      <button type="button" class="tool on" data-tool="route" role="radio" aria-checked="true" title="Route tool (R): click start, then destination"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8 17.5c6-1 2-9 8-10.5"/></svg><span>Route</span></button>
+      <button type="button" class="tool" data-tool="iso" role="radio" aria-checked="false" title="Reach tool (I): click to draw 5/10/15/20 minute isochrones"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="10.5" stroke-dasharray="2 3"/></svg><span>Reach</span></button>
+      <button type="button" class="tool" data-tool="incident" role="radio" aria-checked="false" title="Incident tool (X): click a street to close or slow it"><svg viewBox="0 0 24 24"><path d="M12 3 22 20H2z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span>Incident</span></button>
+    </div>
+    <div class="grow"></div>
+    <div class="clock" id="clockChip" title="Simulated time of day"><i class="led"></i><b id="clockTop">07:50</b><span id="clockSub">morning rush</span></div>
+    <button class="ib" id="themeBtn" type="button" aria-label="Switch colour theme" title="Light / dark (D)"><svg viewBox="0 0 24 24" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg></button>
+    <button class="ib" id="helpBtn" type="button" aria-label="Keyboard shortcuts" title="Shortcuts (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+  </header>
+
+  <main class="stage" id="stage">
+    <canvas id="map" tabindex="0" aria-label="Map of the invented city. Drag to pan, scroll or pinch to zoom, click to use the active tool."></canvas>
+
+    <div class="mapctl" role="group" aria-label="Map controls">
+      <button class="ib sq" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="ib sq" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <button class="ib sq" id="zFit" type="button" aria-label="Fit the whole city" title="Fit city (0)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <div class="sep"></div>
+      <button class="ib sq lay on" id="lTraffic" type="button" aria-pressed="true" aria-label="Traffic layer" title="Traffic colours (T)"><svg viewBox="0 0 24 24"><path d="M3 17c4 0 4-10 9-10s5 10 9 10"/></svg></button>
+      <button class="ib sq lay on" id="lBuild" type="button" aria-pressed="true" aria-label="Buildings layer" title="Buildings (B)"><svg viewBox="0 0 24 24"><path d="M5 20V8l6-3v15M11 20V11l8 2v7M3 20h18"/></svg></button>
+      <button class="ib sq lay on" id="lLabels" type="button" aria-pressed="true" aria-label="Labels layer" title="Labels (L)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg></button>
+    </div>
+    <div class="chip engine" id="engineChip" role="status" aria-live="polite"></div>
+    <div class="scale" id="scaleBar" aria-hidden="true"><i id="scaleLine"></i><span id="scaleTxt"></span></div>
+    <div class="legend" id="legend" aria-hidden="true"><span>traffic</span><i style="--c:var(--t0)"></i><i style="--c:var(--t1)"></i><i style="--c:var(--t2)"></i><i style="--c:var(--t3)"></i><span>jam</span></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="splash" id="splash" role="status" aria-live="polite"><div class="card"><div class="logo"><svg viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><path d="M6 24 13 8l6 11 7-9" class="ln"/><circle cx="13" cy="8" r="2.6" class="dt"/></svg></div><h1>CARTOGRAPH</h1><p id="splashMsg">Starting</p><div class="bar"><i id="splashBar"></i></div></div></div>
+
+    <aside class="panel" id="panel" aria-label="Controls">
+      <div class="handle" id="sheetHandle" role="button" tabindex="0" aria-label="Resize the panel"><i></i></div>
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Panels">
+        <button type="button" role="tab" data-tab="route" class="on" aria-selected="true" id="tab-route" aria-controls="pane-route">Route</button>
+        <button type="button" role="tab" data-tab="compare" aria-selected="false" id="tab-compare" aria-controls="pane-compare">Engines</button>
+        <button type="button" role="tab" data-tab="traffic" aria-selected="false" id="tab-traffic" aria-controls="pane-traffic">Traffic</button>
+        <button type="button" role="tab" data-tab="reach" aria-selected="false" id="tab-reach" aria-controls="pane-reach">Reach</button>
+      </nav>
+      <div class="panes">
+        <section class="pane on" id="pane-route" role="tabpanel" aria-labelledby="tab-route" data-pane="route">
+          <div class="ab">
+            <div class="row"><b class="pin a">A</b><span class="v" id="aTxt">Click the map to set the start</span><button class="mini" id="aClr" type="button" aria-label="Clear start" hidden>&times;</button></div>
+            <button class="swap" id="swapBtn" type="button" aria-label="Swap start and destination" title="Swap (S)"><svg viewBox="0 0 24 24"><path d="M8 4v16M8 20l-3-3M8 20l3-3M16 20V4M16 4l-3 3M16 4l3 3"/></svg></button>
+            <div class="row"><b class="pin b">B</b><span class="v" id="bTxt">then the destination</span><button class="mini" id="bClr" type="button" aria-label="Clear destination" hidden>&times;</button></div>
+          </div>
+          <div class="btnrow"><button class="btn" id="demoBtn" type="button">Try a route</button><button class="btn ghost" id="clearBtn" type="button">Clear</button></div>
+          <div id="routeOut" hidden>
+            <div class="alts" id="alts" role="radiogroup" aria-label="Route options"></div>
+            <div class="sum" id="sum"></div>
+            <ol class="steps" id="steps" aria-label="Turn-by-turn directions"></ol>
+          </div>
+          <p class="hint" id="routeHint">Pick two points on the map. The fastest route uses the live congested travel times, so it changes as the city fills up.</p>
+        </section>
+
+        <section class="pane" id="pane-compare" role="tabpanel" aria-labelledby="tab-compare" data-pane="compare">
+          <div class="field"><label for="engineSel">Routing engine</label>
+            <select id="engineSel"><option value="auto">Auto (customised CH, A* fallback)</option><option value="ch">Contraction hierarchy</option><option value="astar">A*</option><option value="dijkstra">Dijkstra</option></select></div>
+          <div class="field"><label for="heurSel">A* heuristic</label>
+            <select id="heurSel"><option value="haversine">Haversine (lat/lon)</option><option value="euclid">Euclidean (metres)</option></select></div>
+          <div id="cmpOut"><p class="hint">Set a route first: the same query is then run by all three algorithms on the same live weights.</p></div>
+          <div class="btnrow"><button class="btn" id="replayBtn" type="button" disabled>Replay search</button><button class="btn ghost" id="hideSearchBtn" type="button" disabled>Hide overlay</button></div>
+          <p class="fine" id="chInfo"></p>
+        </section>
+
+        <section class="pane" id="pane-traffic" role="tabpanel" aria-labelledby="tab-traffic" data-pane="traffic">
+          <div class="clockbig"><b id="clockBig">07:50</b><span id="clockLbl">morning rush</span><button class="btn play" id="playBtn" type="button" aria-label="Pause the simulation" title="Pause or resume (Space)"><svg viewBox="0 0 24 24" class="i-pause"><path d="M8 5v14M16 5v14"/></svg><svg viewBox="0 0 24 24" class="i-play"><path d="M7 4.5v15l12-7.5z"/></svg></button></div>
+          <div class="seg" id="speedSeg" role="radiogroup" aria-label="Simulation speed"></div>
+          <div class="jump" id="jumpRow" aria-label="Jump to a time of day"></div>
+          <canvas id="demand" height="70" aria-label="Demand over the day"></canvas>
+          <dl class="stats" id="stats"></dl>
+          <div class="field"><label>Incident type (Incident tool)</label>
+            <div class="seg" id="incSeg" role="radiogroup" aria-label="Incident type"><button type="button" class="on" data-inc="closed" role="radio" aria-checked="true">Road closed</button><button type="button" data-inc="slow" role="radio" aria-checked="false">Slowed to 25%</button></div></div>
+          <div id="incList" class="incs"></div>
+          <p class="hint">Choose the Incident tool, then click a street. Click the marker again to clear it. Cars re-route; the hierarchy is re-customised with the new weights.</p>
+        </section>
+
+        <section class="pane" id="pane-reach" role="tabpanel" aria-labelledby="tab-reach" data-pane="reach">
+          <div class="btnrow"><button class="btn" id="isoDemoBtn" type="button">Try from the west</button><button class="btn ghost" id="isoClearBtn" type="button">Clear</button></div>
+          <div class="field" style="margin-top:12px"><label for="isoMode">Travel mode</label><select id="isoMode"><option value="drive">Drive (cars, expressways)</option><option value="bike">Cycle, 15 km/h</option><option value="walk">Walk, 5 km/h</option></select></div>
+          <label class="check"><input type="checkbox" id="isoLive" checked><span>Use live traffic times</span></label>
+          <div id="isoOut"><p class="hint">Use the Reach tool and click the map: bands show where you can get to in 5, 10, 15 and 20 minutes (by car, bike or on foot), plus a short walk of up to 120 m from the street.</p></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <header><h2 id="helpTitle">Keyboard shortcuts</h2><button class="ib" id="helpClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <div class="cols">
+      <div><h3>Tools</h3><dl><dt><kbd>R</kbd></dt><dd>Route: click start, then destination</dd><dt><kbd>I</kbd></dt><dd>Reach: isochrones from a click</dd><dt><kbd>X</kbd></dt><dd>Incident: click a street</dd><dt><kbd>C</kbd></dt><dd>Clear route and overlays</dd><dt><kbd>S</kbd></dt><dd>Swap start and destination</dd><dt><kbd>A</kbd></dt><dd>Replay the search animation</dd><dt><kbd>N</kbd></dt><dd>Next alternative route</dd></dl></div>
+      <div><h3>Simulation</h3><dl><dt><kbd>Space</kbd></dt><dd>Pause or resume</dd><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Slower / faster</dd><dt><kbd>1</kbd>-<kbd>4</kbd></dt><dd>Panel: route, engines, traffic, reach</dd><dt><kbd>T</kbd> <kbd>B</kbd> <kbd>L</kbd></dt><dd>Toggle traffic, buildings, labels</dd><dt><kbd>D</kbd></dt><dd>Light / dark theme</dd></dl></div>
+      <div><h3>Map</h3><dl><dt>Drag</dt><dd>Pan (markers can be dragged)</dd><dt>Wheel / pinch</dt><dd>Zoom</dd><dt>Double-click</dt><dd>Zoom in</dd><dt><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd></dt><dd>Pan</dd><dt><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd></dt><dd>Zoom, fit city</dd><dt><kbd>?</kbd> <kbd>Esc</kbd></dt><dd>This help / close</dd></dl></div>
+    </div>
+    <p class="fine">Everything is mock data: the city, its streets and its cars are generated from a seed. Routing runs on the live congested travel times of the simulation.</p>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/citygen.js"></script>
+<script src="js/graph.js"></script>
+<script src="js/ch.js"></script>
+<script src="js/build.js"></script>
+<script src="js/routes.js"></script>
+<script src="js/directions.js"></script>
+<script src="js/isochrone.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/render.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-right" data-offset="14,14" data-pos-mobile="none"></script>
+</body>
+</html>
