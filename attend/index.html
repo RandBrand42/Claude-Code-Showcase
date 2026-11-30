@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ATTEND - a small GPT trained live in your browser</title>
+<meta name="description" content="Attend: a small GPT trained live in your browser with every layer written from scratch and visible. Autodiff, AdamW, byte-pair encoding, KV-cache sampling, attention maps, head labelling and embeddings. Zero dependencies.">
+<meta name="theme-color" content="#0c0f18">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c0f18'/%3E%3Cpath d='M7 24V9M7 9h18M7 16h11M7 24h5' stroke='%238a96ff' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='20' r='3' fill='%23ffb454'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/attend.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="brand" href="#" id="brand" aria-label="Attend">
+      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><path d="M8 23.5V9M8 9h16M8 16h10.5M8 23.5h5" class="ln"/><circle cx="23.5" cy="20" r="2.8" class="dt"/></svg>
+      <b>ATTEND</b><span class="sub">a small GPT, trained live</span>
+    </a>
+    <label class="presetwrap"><span class="vh">Preset</span><select id="presetSel" aria-label="Preset"></select></label>
+    <div class="transport">
+      <button class="btn run" id="runBtn" type="button" title="Start or pause training (Space)"><svg viewBox="0 0 24 24" class="i-play" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><svg viewBox="0 0 24 24" class="i-pause" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span id="runTxt">Train</span></button>
+      <button class="btn ghost" id="resetBtn" type="button" title="Re-initialise the weights and start over (R)">Reset</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="off"><span><i class="led" id="led"></i><b id="sStep">0</b><em id="sTotal">/ 0</em> steps</span><span><b id="sSps">0</b> steps/s</span><span><b id="sTps">0</b> tok/s</span><span class="eng" id="sEngine"></span></div>
+    <div class="grow"></div>
+    <div class="menuwrap">
+      <button class="ib" id="ckptBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Checkpoints" title="Save or load a checkpoint"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-7h8v7"/></svg></button>
+      <div class="menu" id="ckptMenu" hidden role="menu">
+        <button type="button" role="menuitem" data-act="download">Download checkpoint (.attend)</button>
+        <button type="button" role="menuitem" data-act="upload">Load checkpoint file...</button>
+        <button type="button" role="menuitem" data-act="idb-save">Save in this browser (IndexedDB)</button>
+        <button type="button" role="menuitem" data-act="idb-load">Load from this browser</button>
+        <input type="file" id="ckptFile" accept=".attend,application/octet-stream" hidden>
+      </div>
+    </div>
+    <button class="ib" id="themeBtn" type="button" aria-label="Switch colour theme" title="Light / dark (D)"><svg viewBox="0 0 24 24" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg></button>
+    <button class="ib" id="helpBtn" type="button" aria-label="Help and shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+  </header>
+
+  <aside class="col left" id="left" aria-label="Data, model and training settings">
+    <section class="card" id="secData">
+      <h2><span>Data</span><button class="link" id="dataInfoBtn" type="button" hidden></button></h2>
+      <div class="f"><label for="corpusSel">Corpus</label><select id="corpusSel"></select></div>
+      <p class="blurb" id="corpusBlurb"></p>
+      <div id="corpusOpts"></div>
+      <div class="f2">
+        <div class="f"><label for="tokSel">Tokenizer</label><select id="tokSel"><option value="char">Characters</option><option value="bpe">Byte-pair (BPE)</option></select></div>
+        <div class="f" id="vocabField"><label for="vocabIn">BPE vocab <b id="vocabVal">300</b></label><input type="range" id="vocabIn" min="270" max="1200" step="10" value="300"></div>
+      </div>
+      <dl class="kv" id="dataKv"></dl>
+    </section>
+
+    <section class="card" id="secModel">
+      <h2><span>Model</span><span class="pill" id="dirtyPill" hidden>changed</span></h2>
+      <div id="modelCtl"></div>
+      <div class="count"><div><b id="paramCount">0</b><span>params</span></div><div><b id="flopCount">0</b><span>FLOPs/step</span></div><div><b id="memCount">0</b><span>memory</span></div></div>
+      <button class="btn wide" id="applyBtn" type="button" disabled>Apply and re-initialise</button>
+    </section>
+
+    <section class="card" id="secTrain">
+      <h2><span>Training</span></h2>
+      <div id="trainCtl"></div>
+    </section>
+  </aside>
+
+  <main class="col center" id="center">
+    <section class="card losscard" id="lossCard">
+      <header class="lh">
+        <h2><span>Loss</span><em id="lossSub">cross-entropy, nats per token</em></h2>
+        <div class="legend" id="lossLegend"><span><i class="lg tr"></i>train</span><span><i class="lg va"></i>validation</span><span><i class="lg bg"></i>bigram</span><span><i class="lg ug"></i>unigram</span></div>
+      </header>
+      <div class="chartwrap"><canvas id="lossCanvas" aria-label="Loss curves: training, validation and the bigram and unigram baselines"></canvas><div class="empty" id="lossEmpty"><b>Press Train</b><span id="lossHint">The fast preset visibly learns in about half a minute.</span><button class="btn" id="emptyRun" type="button">Train</button></div><div class="tip" id="lossTip" hidden></div></div>
+      <div class="chips" id="lossChips"></div>
+      <div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+    </section>
+
+    <section class="card tabcard" id="tabCard">
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Views">
+        <button type="button" role="tab" id="tab-gen" aria-controls="pane-gen" aria-selected="true" data-tab="gen" class="on">Generate</button>
+        <button type="button" role="tab" id="tab-attn" aria-controls="pane-attn" aria-selected="false" data-tab="attn">Attention</button>
+        <button type="button" role="tab" id="tab-heads" aria-controls="pane-heads" aria-selected="false" data-tab="heads">Heads</button>
+        <button type="button" role="tab" id="tab-emb" aria-controls="pane-emb" aria-selected="false" data-tab="emb">Embeddings</button>
+        <button type="button" role="tab" id="tab-mon" aria-controls="pane-mon" aria-selected="false" data-tab="mon">Monitors</button>
+      </nav>
+      <div class="panes">
+        <section class="pane on" id="pane-gen" role="tabpanel" aria-labelledby="tab-gen" data-pane="gen">
+          <div class="genbar">
+            <div class="promptrow"><label class="vh" for="genPrompt">Prompt</label><input id="genPrompt" type="text" spellcheck="false" autocomplete="off" placeholder="Prompt text (write 
+ for a new line)"><button class="btn" id="genBtn" type="button">Generate</button><button class="btn ghost" id="genStop" type="button" hidden>Stop</button></div>
+            <div class="chipsrow" id="promptChips" aria-label="Example prompts"></div>
+            <div class="sliders" id="genCtl"></div>
+          </div>
+          <div class="out" id="genOut" tabindex="0" aria-live="polite" aria-label="Generated text. Click a token to see the alternatives the model considered."><span class="ph">Generated text appears here, one token at a time. Shading shows how sure the model was: bright is confident, dim was a gamble. Click any token to see what else it considered.</span></div>
+          <div class="outfoot"><div class="ramp" aria-hidden="true"><span>unlikely</span><i></i><span>certain</span></div><div class="taskline" id="taskLine"></div></div>
+          <div class="pop" id="genPop" hidden role="dialog" aria-label="Alternatives for this token"></div>
+        </section>
+
+        <section class="pane" id="pane-attn" role="tabpanel" aria-labelledby="tab-attn" data-pane="attn">
+          <div class="promptrow"><label class="vh" for="attnPrompt">Prompt to inspect</label><input id="attnPrompt" type="text" spellcheck="false" autocomplete="off" placeholder="Text to run through the model (write 
+ for a new line)"><button class="btn ghost" id="attnUseGen" type="button" title="Copy the generated text here">Use generated</button></div>
+          <div class="attnwrap">
+            <div class="gridcol"><div class="subh">Every head <em id="gridHint">click one</em></div><canvas id="headGrid" aria-label="Attention maps of every layer and head. Click one to inspect it."></canvas><div class="hscores" id="headScores"></div></div>
+            <div class="bigcol"><div class="subh" id="bigTitle">Layer 1, head 1 <span class="lab" id="bigLabel"></span></div><div class="bigrow"><div class="bigbox"><canvas id="bigMap" aria-label="Attention matrix of the selected head. Rows are queries, columns are keys."></canvas><div class="tip" id="attnTip" hidden></div></div><div class="howto"><p><b>Rows</b> are the token doing the looking, <b>columns</b> the token being looked at.</p><p>The shaded upper triangle is the causal mask: no peeking ahead.</p><p>A stronger colour means more weight. Each row sums to 1.</p><div class="ramp" aria-hidden="true"><span>0</span><i class="hm"></i><span>1</span></div></div></div></div>
+          </div>
+          <div class="subh">Arcs from the highlighted token <em id="arcHint">hover a row</em></div>
+          <canvas id="arcs" aria-label="Arcs from the highlighted token to the tokens it attends to"></canvas>
+        </section>
+
+        <section class="pane" id="pane-heads" role="tabpanel" aria-labelledby="tab-heads" data-pane="heads">
+          <div class="rowhead"><p class="blurb">Every head is measured, not guessed: scores are averages of its real attention weights over validation text (and a repeated-random-sequence probe for induction).</p><button class="btn ghost" id="headsBtn" type="button">Measure now</button></div>
+          <div id="headsOut"></div>
+          <details class="how"><summary>How the labels are decided</summary><div id="howLabels"></div></details>
+        </section>
+
+        <section class="pane" id="pane-emb" role="tabpanel" aria-labelledby="tab-emb" data-pane="emb">
+          <div class="rowhead"><p class="blurb">The token embedding table projected to 2-D by PCA. Tokens the model treats alike drift together: digits line up, vowels cluster, brackets pair off.</p><div class="seg" id="embSeg" role="group" aria-label="Colour by"><button type="button" class="on" data-m="class">By class</button><button type="button" data-m="freq">By frequency</button></div></div>
+          <div class="embwrap"><canvas id="embCanvas" aria-label="Scatter plot of token embeddings"></canvas><div class="tip" id="embTip" hidden></div></div>
+          <div class="legend2" id="embLegend"></div>
+        </section>
+
+        <section class="pane" id="pane-mon" role="tabpanel" aria-labelledby="tab-mon" data-pane="mon">
+          <p class="blurb">Health checks. Left: how large the residual stream is after each stage (RMS of the activations). Right: gradient norm per layer group, before clipping. Flat and finite is good; a runaway line is a training bug in the making.</p>
+          <div class="monrow"><div><div class="subh">Activation RMS</div><canvas id="monAct"></canvas></div><div><div class="subh">Gradient norm</div><canvas id="monGrad"></canvas></div></div>
+          <div class="legend2" id="monLegend"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <aside class="col right" id="right" aria-label="Architecture and maths">
+    <section class="card" id="secArch">
+      <h2><span>Architecture</span><em id="archSub"></em></h2>
+      <div class="arch" id="arch" role="listbox" aria-label="Blocks of the model. Select one to read its maths."></div>
+    </section>
+    <section class="card maths" id="secMaths" aria-live="polite"></section>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <header><h2 id="helpTitle">How Attend works</h2><button class="ib" id="helpClose" type="button" aria-label="Close help"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <p class="lead">A real transformer language model, small enough to train in this tab. Press <b>Train</b>: the loss falls, and the Generate, Attention, Heads, Embeddings and Monitors views change as it learns. Everything is mock data generated by code, and every layer (autodiff, matmul, AdamW, BPE, sampling) is plain JavaScript in this folder.</p>
+    <div class="cols">
+      <div><h3>Keys</h3><dl><dt><kbd>Space</kbd></dt><dd>Train / pause</dd><dt><kbd>R</kbd></dt><dd>Reset the weights</dd><dt><kbd>G</kbd></dt><dd>Generate</dd><dt><kbd>1</kbd>-<kbd>5</kbd></dt><dd>Switch view</dd><dt><kbd>D</kbd></dt><dd>Light / dark</dd><dt><kbd>?</kbd> <kbd>Esc</kbd></dt><dd>Help / close</dd></dl></div>
+      <div><h3>Attention view</h3><dl><dt>Click</dt><dd>a small map to select a head</dd><dt>Hover</dt><dd>a row to draw its arcs</dd><dt><kbd>&larr;</kbd><kbd>&rarr;</kbd></dt><dd>previous / next head</dd><dt><kbd>&uarr;</kbd><kbd>&darr;</kbd></dt><dd>previous / next layer</dd></dl></div>
+      <div><h3>Reading the plots</h3><dl><dt>Dashed</dt><dd>baselines: a model that only counts tokens (unigram) or token pairs (bigram)</dd><dt>Shade</dt><dd>token probability when sampled</dd><dt>Rows</dt><dd>attention: each row is a token looking back</dd></dl></div>
+    </div>
+    <p class="fine">Mock data only. Nothing leaves the page; checkpoints are files you download or entries in this browser's IndexedDB.</p>
+  </div>
+</div>
+
+<script src="js/rand.js"></script>
+<script src="js/ad.js"></script>
+<script src="js/gpt.js"></script>
+<script src="js/optim.js"></script>
+<script src="js/tokenizer.js"></script>
+<script src="js/corpus.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/ckpt.js"></script>
+<script src="js/analysis.js"></script>
+<script src="js/train.js"></script>
+<script src="js/backend.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/attnviz.js"></script>
+<script src="js/maths.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-right" data-offset="14,14" data-pos-mobile="none"></script>
+</body>
+</html>

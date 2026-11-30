@@ -1,0 +1,10 @@
+{
+  "name": "Attend",
+  "kind": "Science",
+  "hue": 250,
+  "order": 18,
+  "tagline": "A small GPT, trained live, every layer visible",
+  "description": "Attend trains a small GPT in your browser with every layer written from scratch: a reverse-mode autodiff engine, AdamW, a byte-pair tokenizer and KV-cache sampling. Watch the loss fall against the bigram baseline, click a token to see what the model considered, and open the attention maps, head labels and embeddings as it learns.",
+  "tech": ["Autodiff", "Transformer", "AdamW", "Byte-pair encoding", "Web Worker", "Canvas"],
+  "added": "2026-11-29"
+}
