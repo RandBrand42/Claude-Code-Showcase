@@ -72,6 +72,31 @@ a new plain file were picked up with the old body kept in History; an in-app edi
 ignored; the `.txt` switch, Markdown import and disconnect worked; no console errors. **Not verified:** the real folder picker and permission prompts (a headless
 browser cannot drive them), a real OneDrive folder or its sync client, Copilot indexing, Firefox, Safari, two people editing at once, very large notebooks.
 
+## Storage: IndexedDB, with localStorage as the fallback
+
+Notes used to be one JSON string in `localStorage` (about 5 MB, and pasted images are embedded as `data:` URIs, so a real notebook runs out of room quickly). They now live in
+**IndexedDB**, one record per note (`js/storage.js`; `js/store.js` only writes the notes that changed). The first time a browser opens the new version, the old notebook is moved over:
+
+- **Copy first, verify, only then mark done.** Notes are copied in batches, everything is read back, and the count and a checksum must match before the migration is recorded as finished.
+  The old `localStorage` copy is never modified by the migration; it is removed only after 7 days, and never if any entry was skipped.
+- **Safe to interrupt.** A failure at any point (a thrown error, a full disk, a closed tab) leaves the old data in charge and the migration resumable; it is simply tried again next time.
+- **Damaged data is not lost.** An unreadable entry is skipped, reported to you in a toast, and its raw text is kept in IndexedDB; a wholly corrupt blob is parked the same way and a fresh notebook starts.
+- **Two tabs at once** are serialised by a lock record with a 30 second expiry, so a tab that died mid-migration cannot block the next one forever.
+- **Fallback.** If IndexedDB is missing, blocked (some private modes) or breaks in the middle of a session, Mnemo switches to the old `localStorage` format (same key, so a downgrade still works) and says so. If
+  localStorage is blocked too it runs from memory with a warning. A full disk is reported as "Browser storage is full, so your latest changes are NOT saved ..." instead of failing silently.
+
+**Verified:** `node mnemo/tests/storage.test.mjs` (38 tests, runs in `npm test`): an 8 MB seeded notebook (data: images, CJK, emoji, CRLF, NUL) migrates with every note identical byte for byte, a second run does nothing,
+failures injected into every stage (first, middle and last batch, verification, lock loss, full disk) leave the old data intact and resumable, corrupt entries are skipped and reported, two simultaneous migrations
+do not collide, and the fallback paths work when the IndexedDB adapter throws. The IndexedDB adapter's transaction code is exercised against a small fake of the real API. In headless Edge with the **real**
+IndexedDB, a notebook of 8.05 MB (UTF-8; 4.3 million characters, which is as much as Chromium's localStorage would take) was seeded into `localStorage`, the page reloaded, and all 40 notes were present in IndexedDB and
+identical to the old copy (the copy itself took about 0.3 s), the app opened, a typed edit survived another reload, and there were 0 console errors; with `indexedDB` made to throw, the app fell back to
+localStorage, saved there and said so.
+
+**Not verified:** a notebook that really exceeds localStorage's quota (the browser will not let me create one to migrate from), Firefox and Safari, Safari's habit of evicting IndexedDB after seven days of no use, two
+real tabs migrating at the same moment (the lock is tested with simulated concurrency), eviction under storage pressure (`navigator.storage.persist()` is not requested), and closing the tab mid-save: saves are
+asynchronous, so an edit made in the last fraction of a second before the tab is killed can be lost (the app also flushes when the tab is hidden). Opening a very large notebook is dominated by the app's own
+link and search indexing, not by storage: about 7 to 9 s for the 8 MB test in the software-rendered browser.
+
 ## Run it
 
 Double-click `index.html`. No install, no build, no network (zero external requests). Optionally `python -m http.server` in this folder.
@@ -106,11 +131,13 @@ css/content.css         editor surface, source highlighting, rendered-note typog
 js/markdown.js          the Markdown engine + source highlighter (also loads in Node for tests)
 js/core.js              helpers, safe storage, fuzzy match, icon set, toasts
 js/seed.js              the 36 demo notes
+js/storage.js           storage engine: IndexedDB / localStorage adapters, migration, lock (also loads in Node for tests)
 js/store.js             notes, link/tag index, search, history, rename, import/export, ZIP writer
 js/graph.js             quadtree physics, label propagation, canvas renderer, interaction
 js/editor.js            textarea + highlight layer, autocomplete, slash menu, key handling
 js/ui.js                layout, sidebar, reader, context panel, palette, graph controller, shortcuts
 tests/markdown.test.mjs 62 unit tests for the Markdown engine
+tests/storage.test.mjs  38 tests for the storage engine and the localStorage -> IndexedDB migration
 ```
 
 Notable decisions:
@@ -118,7 +145,7 @@ Notable decisions:
 - **Link text stays in the flow.** The `<a>` open/close tags are stashed separately, so `[**bold** link](url)` still gets emphasis.
 - **The editor never owns scrolling.** The `<pre>` defines the height, the `<textarea>` is absolutely positioned over it, and one wrapper scrolls, so there is no scroll-sync drift between layers. Programmatic edits go through `execCommand('insertText')` to preserve native undo.
 - **Graph physics** follow d3-force's formulation (`velocityDecay`, `alpha` cooling) but with a typed-array Barnes-Hut tree. Labels use greedy rectangle culling ordered by importance.
-- **State.** Notes and UI state live in `localStorage` inside `try/catch` with an in-memory fallback; versions are captured when you resume editing after a two-minute pause, or on `Ctrl+S`.
+- **State.** Notes live in IndexedDB (see Storage above); UI state lives in `localStorage` inside `try/catch` with an in-memory fallback; versions are captured when you resume editing after a two-minute pause, or on `Ctrl+S`.
 
 ## Mock data
 
@@ -132,7 +159,7 @@ Everything is fictional or generic and written for this demo: note prose, the so
 
 ## Limitations and ideas
 
-- Notes live in this browser profile unless you turn on folder sync (Chrome / Edge) or export. `localStorage` is small (about 5 MB) and images are embedded, so keep them small.
+- Notes live in this browser profile (IndexedDB, far roomier than the old 5 MB localStorage, but still per browser and subject to the browser's own eviction rules) unless you turn on folder sync (Chrome / Edge) or export. Images are embedded, so keep them modest.
 - Scroll sync in Split is proportional, not block-aligned, so long images can drift.
 - No Markdown nesting of tables inside lists, no setext headings, no raw HTML (by design), and syntax highlighting covers only js / json / python / css.
 - Label propagation is randomised; the best-of-14 seeded approach is stable but not guaranteed optimal. A Louvain pass would be better.

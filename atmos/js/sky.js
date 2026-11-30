@@ -168,7 +168,7 @@
     addEventListener('pointermove', (e) => { T.par = (e.clientX / innerWidth - 0.5) * 2; });
   };
   Sky.resize = function () {
-    W = innerWidth; H = innerHeight; const cap = Math.sqrt(3.2e6 / (W * H)); rs = Math.max(0.6, Math.min(devicePixelRatio || 1, 1.5, cap) * (quality < 0.6 ? 0.8 : 1));
+    W = innerWidth; H = innerHeight; rs = A.Tier.scale(W, H, devicePixelRatio, quality);
     cv.width = Math.round(W * rs); cv.height = Math.round(H * rs); yH = H * (W < 700 ? 0.8 : 0.78); lastMoonKey = '';
     buildClouds(); sky = buildSkyline(wantType, Sky._seed || 1); prevSky = null; skyFade = 1;
   };
@@ -195,7 +195,7 @@
     const w = { cloud: S.cloud, rain: S.rain, snow: S.snow, storm: S.storm, fog: S.fog, heat: S.heat };
     const pal = palette(S.alt, w, S.morning); Object.assign(info, { lum: pal.lum, mid: pal.mid, hor: pal.hor, day: pal.day });
     const day = pal.day, night = smooth(-4, -15, S.alt), tw = pal.tw;
-    Object.assign(E, { ctx, W, H, rs, yH, t, dt, reduced, quality, day, hor: pal.hor, far: mix3(pal.hor, [16, 24, 40], 0.6), clear: clamp(1 - S.cloud * 1.4 - S.fog - S.storm, 0, 1) * (1 - S.haze * 0.5) });
+    Object.assign(E, { ctx, W, H, rs, yH, t, dt, reduced, quality, tier: A.Tier.pick(W, quality, reduced), day, hor: pal.hor, far: mix3(pal.hor, [16, 24, 40], 0.6), clear: clamp(1 - S.cloud * 1.4 - S.fog - S.storm, 0, 1) * (1 - S.haze * 0.5) });
     ctx.setTransform(rs, 0, 0, rs, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     // sky gradient
     const gr = ctx.createLinearGradient(0, 0, 0, yH + 10); gr.addColorStop(0, rgb(pal.top)); gr.addColorStop(0.55, rgb(pal.mid)); gr.addColorStop(1, rgb(pal.hor));
@@ -288,7 +288,7 @@
     }
     // rain
     if (S.rain > 0.02) {
-      const n = Math.floor(RN * clamp(S.rain * 1.15 + S.storm * 0.3, 0, 1) * quality * (reduced ? 0.35 : 1)), vx = S.windX * 7 * (reduced ? 0.3 : 1), sp = reduced ? 0.3 : 1;
+      const n = Math.floor(RN * clamp(S.rain * 1.15 + S.storm * 0.3, 0, 1) * quality * E.tier.rain * (reduced ? 0.35 : 1)), vx = S.windX * 7 * (reduced ? 0.3 : 1), sp = reduced ? 0.3 : 1;
       for (let i = 0; i < n; i++) { const o = i * 5, z = rain[o + 2], vy = (800 + 900 * z) * sp; rain[o] += vx * (0.4 + z) * dt; rain[o + 1] += vy * dt; if (rain[o + 1] > rain[o + 4]) { if (quality > 0.5 && ripples.length < 90 && R() < 0.55 && !reduced) ripples.push([rain[o], rain[o + 4], 0, z]); seedRain(i, false); rain[o + 1] = -R() * 120; if (vx > 0) rain[o] -= 0; }
         if (rain[o] > W + 220) rain[o] -= W + 440; if (rain[o] < -220) rain[o] += W + 440; }
       const buckets = [[0, 0.4, 0.2, 0.8], [0.4, 0.75, 0.3, 1.1], [0.75, 1.01, 0.46, 1.5]];
@@ -299,7 +299,7 @@
     } else ripples.length = 0;
     // snow
     if (S.snow > 0.02) {
-      const n = Math.floor(SN * clamp(S.snow * 1.2, 0, 1) * quality * (reduced ? 0.4 : 1)), vx = S.windX * 3.2;
+      const n = Math.floor(SN * clamp(S.snow * 1.2, 0, 1) * quality * E.tier.snow * (reduced ? 0.4 : 1)), vx = S.windX * 3.2;
       for (let i = 0; i < n; i++) { const o = i * 4, z = snow[o + 2]; snow[o + 1] += (28 + 70 * z) * dt * (reduced ? 0.3 : 1); snow[o] += (vx * (0.3 + z) + Math.sin(t * (0.5 + z) + snow[o + 3]) * 16 * z) * dt; if (snow[o + 1] > yH + (H - yH) * z + 10) seedSnow(i, false); if (snow[o] > W + 20) snow[o] = -20; else if (snow[o] < -20) snow[o] = W + 20; const sz = 3 + z * 11; ctx.globalAlpha = (0.35 + 0.65 * z) * clamp(S.snow + 0.3, 0, 1); ctx.drawImage(flake, snow[o] - sz / 2, snow[o + 1] - sz / 2, sz, sz); }
       ctx.globalAlpha = 1;
     }

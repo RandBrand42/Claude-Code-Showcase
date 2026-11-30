@@ -87,7 +87,8 @@
       const cx = W / 2, cy = E.yH * 0.45, dx = cx - x, dy = cy - y, a = clear * (0.5 + 0.5 * S.uvx);
       ctx.globalCompositeOperation = 'lighter';
       const ghosts = [[0.35, 0.05, [150, 210, 255], 0.5], [0.6, 0.09, [255, 190, 120], 0.35], [0.95, 0.04, [180, 255, 200], 0.5], [1.3, 0.12, [255, 150, 190], 0.28], [1.7, 0.06, [160, 190, 255], 0.4]];
-      for (const [p, r0, col, al] of ghosts) {
+      for (let gi = 0; gi < E.tier.ghosts; gi++) {          // the ghost discs are skipped on phones; the streak below stays
+        const [p, r0, col, al] = ghosts[gi];
         const gx = x + dx * p, gy = y + dy * p, rr = r0 * Math.min(W, H) * 0.9;
         const g = ctx.createRadialGradient(gx, gy, rr * 0.55, gx, gy, rr); g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},0)`); g.addColorStop(0.8, `rgba(${col[0]},${col[1]},${col[2]},${0.07 * al * a})`); g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0)`);
         ctx.fillStyle = g; ctx.fillRect(gx - rr, gy - rr, rr * 2, rr * 2);
@@ -194,7 +195,7 @@
     // sun glitter on the water, under the sun
     if (S.alt > 2 && E.clear > 0.1) {
       ctx.globalCompositeOperation = 'lighter';
-      const n = E.quality > 0.6 ? 70 : 36;
+      const n = E.tier.glitter;
       for (let i = 0; i < n; i++) {
         const q = (i * 0.6180339) % 1, y = lerp(top + 4, shoreY - 3, Math.pow(q, 1.3)), spread = lerp(8, W * 0.12, Math.pow(q, 1.2)), x = S.sx + (((i * 97) % 61) / 61 - 0.5) * 2 * spread + Math.sin(t * 0.8 + i) * 4 * rm;
         const tw = rm ? 0.35 + 0.65 * Math.max(0, Math.sin(t * (2 + (i % 5)) + i * 3.7)) : 0.7;
@@ -224,7 +225,7 @@
     const { ctx, S, W, H, t, dt } = E, rm = E.reduced ? 0.15 : 1;
     // smoke motes drifting in the haze
     if (S.haze > 0.1) {
-      const n = Math.floor(motes.length * smooth(0.1, 0.9, S.haze) * E.quality);
+      const n = Math.floor(motes.length * smooth(0.1, 0.9, S.haze) * E.quality * E.tier.motes);
       for (let i = 0; i < n; i++) {
         const m = motes[i]; m.x += (0.004 + m.z * 0.01 + S.windX * 0.0006) * dt * rm; m.y += Math.sin(t * 0.3 + m.ph) * 0.0003 * rm; if (m.x > 1.05) m.x = -0.05; if (m.x < -0.05) m.x = 1.05;
         ctx.fillStyle = `rgba(214,170,128,${(0.1 + 0.22 * m.z) * S.haze})`; const r = 0.8 + m.z * 2.4; ctx.beginPath(); ctx.arc(m.x * W, m.y * E.yH * 1.1, r, 0, TAU); ctx.fill();
@@ -233,7 +234,7 @@
     // blown leaves and dust in strong wind (dry only)
     const gale = E.mood ? E.mood.gale : 0, dry = (1 - smooth(0.05, 0.3, S.rain)) * (1 - smooth(0.05, 0.3, S.snow));
     if (gale > 0.05 && dry > 0.1) {
-      const n = Math.floor(leaves.length * gale * dry * E.quality), dir = S.windX < 0 ? -1 : 1, spd = Math.abs(S.wind) * 0.016 + 0.1;
+      const n = Math.floor(leaves.length * gale * dry * E.quality * E.tier.leaves), dir = S.windX < 0 ? -1 : 1, spd = Math.abs(S.wind) * 0.016 + 0.1;
       for (let i = 0; i < n; i++) {
         const l = leaves[i]; l.x += dir * spd * (0.5 + l.z) * dt * rm; l.y += (Math.sin(t * 2 + l.r * 5) * 0.03 + 0.02 * l.k) * dt * rm; l.r += (2 + 5 * l.z) * dt * rm * dir;
         if (l.x > 1.1) { l.x = -0.1; l.y = 0.45 + rnd() * 0.5; } if (l.x < -0.1) { l.x = 1.1; l.y = 0.45 + rnd() * 0.5; } if (l.y > 1.02) l.y = 0.4;

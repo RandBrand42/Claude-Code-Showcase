@@ -2,13 +2,12 @@
 (function (M) {
   'use strict';
   const Md = M.md;
-  const KEY = 'mnemo.v1.notes';
   const DAY = 864e5;
 
   const notes = new Map();
   const listeners = new Set();
   const parsedCache = new Map();
-  let index = null, saveTimer = 0, warnedFull = false;
+  let index = null, saveTimer = 0;
 
   const S = M.store = {
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
@@ -18,20 +17,54 @@
     size: () => notes.size
   };
 
-  /* ---------- persistence ---------- */
-  function persist() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      const ok = M.storage.set(KEY, { v: 1, notes: S.all() });
-      if (!ok && !warnedFull) { warnedFull = true; M.toast('Browser storage is full or unavailable - export a JSON backup from the menu.', { ms: 7000 }); }
-    }, 200);
+  /* ---------- persistence ----------
+   * Notes live in IndexedDB (one record per note) with localStorage as the fallback; see storage.js. Saves are debounced, write only the notes that changed
+   * (persist(id)) or everything (persist() with no id), run one at a time, and a failed save is retried with the next edit and reported once per kind. */
+  const dirty = new Set();
+  let backend = null, dirtyAll = false, saving = null, again = false, savedIds = new Set(), failed = '';
+  function persist(id) {
+    if (id === undefined) dirtyAll = true; else dirty.add(id);
+    clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 200);
   }
-  S.flush = () => { clearTimeout(saveTimer); M.storage.set(KEY, { v: 1, notes: S.all() }); };
+  function reportFail(e) {
+    const kind = e && e.kind || 'other';
+    S.lastError = { kind, message: e && e.message || String(e) };
+    if (failed !== kind) { failed = kind; M.toast(S.lastError.message, { ms: 9000 }); }
+  }
+  function doSave() {
+    clearTimeout(saveTimer);
+    if (!backend) return Promise.resolve();
+    if (saving) { again = true; return saving; }
+    if (!dirtyAll && !dirty.size) return Promise.resolve();
+    const all = dirtyAll, ids = Array.from(dirty), puts = [], deletes = [];
+    dirty.clear(); dirtyAll = false;
+    if (all) { notes.forEach(n => puts.push(n)); savedIds.forEach(id => { if (!notes.has(id)) deletes.push(id); }); }
+    else ids.forEach(id => { const n = notes.get(id); if (n) puts.push(n); else deletes.push(id); });
+    saving = backend.save({ puts, deletes }, () => S.all()).then(() => {
+      puts.forEach(n => savedIds.add(n.id)); deletes.forEach(id => savedIds.delete(id));
+      if (failed) { failed = ''; S.lastError = null; M.toast('Saving works again.'); }
+    }, e => {
+      if (all) dirtyAll = true; else ids.forEach(id => dirty.add(id));
+      reportFail(e);
+    }).then(() => { saving = null; if (again) { again = false; clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 200); } });
+    return saving;
+  }
+  S.flush = () => doSave();
+  S.storageInfo = () => backend ? { backend: backend.backend, info: backend.info, error: S.lastError || null } : null;
+  S.lastError = null;
 
-  S.load = function () {
-    const saved = M.storage.get(KEY, null);
-    if (saved && Array.isArray(saved.notes) && saved.notes.length) saved.notes.forEach(n => notes.set(n.id, normalize(n)));
+  /** Opens storage (migrating the old localStorage notebook to IndexedDB the first time) and loads the notes. Async; ui.init awaits it. */
+  S.load = async function () {
+    let legacy = null; try { legacy = window.localStorage; legacy.getItem('mnemo.v1.ui'); } catch (e) { legacy = null; }
+    backend = await M.dbCore.openStorage({ legacy, createIdb: () => new M.dbCore.IdbAdapter(window.indexedDB), owner: M.uid() });
+    backend.onFallback = w => M.toast(w.message, { ms: 9000 });
+    const saved = backend.notes;
+    if (Array.isArray(saved) && saved.length) { saved.forEach(n => { const m = normalize(n); notes.set(m.id, m); savedIds.add(m.id); }); }
     else S.reset(true);
+    const mg = backend.info.migration;
+    if (mg && mg.status === 'migrated' && mg.count) M.toast('Your ' + mg.count + ' notes now live in IndexedDB, which has far more room than localStorage. The old copy is kept for 7 days.', { ms: 8000 });
+    backend.info.warnings.forEach(w => M.toast(w.message, { ms: 10000 }));
+    return backend.info;
   };
   S.reset = function (silent) {
     notes.clear(); parsedCache.clear();
@@ -164,7 +197,7 @@
     opts = opts || {};
     const now = Date.now();
     const n = { id: M.uid(), title: S.uniqueTitle((opts.title || 'Untitled').trim() || 'Untitled'), body: opts.body == null ? '' : opts.body, created: now, updated: now, pinned: false, h: [] };
-    notes.set(n.id, n); persist(); S.emit('structure', n.id);
+    notes.set(n.id, n); persist(n.id); S.emit('structure', n.id);
     return n;
   };
   S.update = function (id, patch, quiet) {
@@ -176,25 +209,25 @@
       n.body = patch.body; n.updated = now;
     }
     if (patch.pinned != null) n.pinned = !!patch.pinned;
-    persist(); if (!quiet) S.emit('change', id);
+    persist(id); if (!quiet) S.emit('change', id);
   };
   S.snapshot = function (id) {
     const n = notes.get(id); if (!n) return false;
     const last = n.h[n.h.length - 1];
     if (last && last.b === n.body) return false;
     n.h.push({ t: Date.now(), b: n.body }); if (n.h.length > 20) n.h.shift();
-    persist(); S.emit('change', id); return true;
+    persist(id); S.emit('change', id); return true;
   };
   S.restoreVersion = function (id, i) {
     const n = notes.get(id); if (!n || !n.h[i]) return;
     const body = n.h[i].b; n.h.push({ t: Date.now(), b: n.body }); if (n.h.length > 20) n.h.shift();
-    n.body = body; n.updated = Date.now(); persist(); S.emit('structure', id);
+    n.body = body; n.updated = Date.now(); persist(id); S.emit('structure', id);
   };
   S.remove = function (id) {
     const n = notes.get(id); if (!n) return null;
-    notes.delete(id); parsedCache.delete(id); persist(); S.emit('structure', id); return n;
+    notes.delete(id); parsedCache.delete(id); persist(id); S.emit('structure', id); return n;
   };
-  S.reinsert = function (n) { notes.set(n.id, n); persist(); S.emit('structure', n.id); };
+  S.reinsert = function (n) { notes.set(n.id, n); persist(n.id); S.emit('structure', n.id); };
   /** Apply an edit that came from outside the app (a changed file in the synced folder). The old body is kept in the note's history. */
   S.applyExternal = function (id, p) {
     const n = notes.get(id); if (!n) return false;
@@ -202,7 +235,7 @@
     if (p.title && p.title !== n.title) { const clash = S.byTitle(p.title); n.title = clash && clash.id !== id ? S.uniqueTitle(p.title) : p.title; }
     if (p.pinned != null) n.pinned = !!p.pinned;
     n.updated = p.updated || Date.now();
-    persist(); S.emit('structure', id); return true;
+    persist(id); S.emit('structure', id); return true;
   };
 
   function mapOutsideCode(body, fn) {
@@ -222,12 +255,12 @@
     notes.forEach(o => {
       let hit = 0;
       const body = mapOutsideCode(o.body, seg => seg.replace(re, (m, rest) => { hit++; return '[[' + title + rest + ']]'; }));
-      if (hit) { o.h.push({ t: Date.now(), b: o.body }); if (o.h.length > 20) o.h.shift(); o.body = body; o.updated = Date.now(); links += hit; files++; }
+      if (hit) { o.h.push({ t: Date.now(), b: o.body }); if (o.h.length > 20) o.h.shift(); o.body = body; o.updated = Date.now(); links += hit; files++; persist(o.id); }
     });
-    n.title = title; n.updated = Date.now(); persist(); S.emit('structure', id);
+    n.title = title; n.updated = Date.now(); persist(id); S.emit('structure', id);
     return { changed: true, links, files };
   };
-  S.togglePin = id => { const n = notes.get(id); if (n) { n.pinned = !n.pinned; persist(); S.emit('meta', id); } return n && n.pinned; };
+  S.togglePin = id => { const n = notes.get(id); if (n) { n.pinned = !n.pinned; persist(id); S.emit('meta', id); } return n && n.pinned; };
 
   S.daily = function () {
     const title = M.isoDate();

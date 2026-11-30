@@ -80,6 +80,33 @@ you are viewing, and live cities elsewhere keep showing real conditions.
 ![Beach](screenshots/scene-beach.png) ![Extreme UV](screenshots/scene-uv.png)
 ![Smoky haze](screenshots/scene-smoke.png) ![Thunderstorm](screenshots/scene-storm.png)
 
+### Phone pass (round 4)
+
+![Beach on a phone](screenshots/phone-beach.png) ![Thunderstorm on a phone](screenshots/phone-storm.png) ![Smoky haze on a phone](screenshots/phone-smoke.png)
+
+Checked at 375 x 812 (touch emulation) in every scene (beach, UV, smoke, gale, storm, overcast, rainbow, clear, night, snow, fog, heat, rain, dusk):
+
+- **A real bug found:** the soft dark glow behind the hero text reached 90 px past the screen edge, so the whole page was 78 px wider than the phone (a sideways scroll, and the fixed scrubber was sized from the wider width). It is now inset on phones; the page width equals the screen in every scene.
+- **The scenery was hidden on phones**: the sea, sand and palms sit at the bottom of the screen, which the first card covered. On phones the hero is now tall enough that the first card starts below the fold, so the beach, palms and skyline are visible on opening; scrolling is unchanged.
+- **Tap targets**: icon buttons, C/F and News/Video toggles, the Now / play pills, the alert badge, the logo link and the time track are now 40-44 px (they were 30-38).
+- **City chips** no longer run the condition text under the weather icon (it wraps to two lines). The "back to the gallery" pill no longer overlaps the scrubber (the scrubber sits 30 px higher on phones).
+- Badges wrap cleanly onto two or three rows in every scene (none clipped).
+
+**Quality tiers (`js/tiers.js`, tested by `tests/tiers.test.mjs`, 11 tests).** One pure function decides how much the extra layers may do from the screen width and the adaptive quality value. Under 700 px: no lens-flare ghost discs (the flare streak stays), 26 / 12 sun-glitter specks instead of 70 / 36, about half the smoke motes and blown leaves, 0.6x rain and 0.65x snow, and the canvas resolution capped at 1.25 device pixels per CSS pixel instead of 1.5 (31 % fewer pixels at the cap). Desktop values are the original ones and the test pins them.
+
+**Measured** (same software-rendered headless Edge, scene state snapped, quality at its 0.35 floor, 15 frames each, phone at device scale 2; Sky.frame plus a forced canvas read-back so the rasterisation is inside the timing; other programs were using the machine, so milliseconds are noisy, drawing operations per frame are exact):
+
+| Phone, ops per frame | before | after |
+|---|---|---|
+| Beach | 127 | 93 |
+| Smoky haze | 110 | 62 |
+| Clear day (lens flare) | 123 | 88 |
+
+Frame time on the phone, median ms (noisy): beach 81 to 68, smoke 111 to 57. On desktop the ops per frame (128 beach, 112 smoke) are identical before and after, and desktop screenshots before and after match apart from animation phase and the count-up.
+At quality 1 (not reachable in this browser) the clamp saves more: 70 glitter specks and 5 ghost gradients become 26 and 0 on a phone.
+
+**Not verified:** a real phone (touch scrolling, notch / safe areas, DPR 3, how smooth the animation is on a real GPU), landscape phones, 320 px wide screens, the low-contrast date line over very bright skies (white text on pale blue in the UV scene, unchanged from before), and the rainbow (still very faint).
+
 **Pollen is not shown, on purpose.** The free forecast service has pollen data only for Europe: I checked Dallas and Tokyo and every pollen value came back empty. Rather than
 invent one, there is no pollen layer. If you later have a source for these regions (or want European cities), it can drive the same kind of effect.
 
@@ -149,6 +176,7 @@ Double-click `index.html` (no install, works from `file://`). Optionally `python
 | `css/style.css` | Design tokens (CSS variables), glass, layout (sticky hero + 12-col grid, 360 px to 2560 px), icon animation |
 | `js/data.js` | Seeded PRNG, value noise, astronomy, the weather function, forecast assembly, units, self-check |
 | `js/sky.js` | Palette function, skylines, cloud tiles, particles, lightning, the frame renderer |
+| `js/tiers.js` | Pure quality tiers: what the scenery layers may spend on phones vs desktop |
 | `js/icons.js` | SVG weather icons and UI glyphs |
 | `js/ui.js` | DOM building, charts (monotone cubic), gauges, scrubber, carousel |
 | `js/app.js` | State, master `requestAnimationFrame` loop, keyboard, scenes, persistence |

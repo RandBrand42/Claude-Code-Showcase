@@ -590,7 +590,7 @@
   }
 
   /* ---------- init ---------- */
-  function init() {
+  async function init() {
     ['app', 'sidebar', 'search', 'title', 'panes', 'progress', 'menu', 'card', 'file', 'help'].forEach(id => { els[id] = $('#' + (id === 'card' ? 'hovercard' : id === 'progress' ? 'read-progress' : id)); });
     Object.assign(els, {
       noteView: $('#note-view'), paneEdit: $('#pane-edit'), paneRead: $('#pane-read'), edScroll: $('#ed-scroll'), readScroll: $('#read-scroll'), read: $('#read-body'), save: $('#save-ind'),
@@ -600,7 +600,7 @@
       graphView: $('#graph-view'), gSearch: $('#g-search'), gDepth: $('#g-depth'), gPlay: $('#g-play'), gTl: $('#g-tl'), gTip: $('#g-tip')
     });
     M.hydrateIcons(document);
-    S.load(); applyTheme(); S.on(onStoreChange); M.sync = M.syncCore.init(M); M.sync.onChange(paintSync);
+    await S.load(); applyTheme(); S.on(onStoreChange); M.sync = M.syncCore.init(M); M.sync.onChange(paintSync);
     E.init(); E.onChange = onEditorChange;
     E.onCursor = (l, c) => { els.statusR.textContent = 'Ln ' + l + ', Col ' + c; };
     mini = M.mini = new M.Graph($('#mini-graph'), { mini: true, onOpen: id => openNote(id) });
