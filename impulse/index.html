@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IMPULSE - a 2D physics engine you can see inside</title>
+<meta name="description" content="Impulse: a rigid-body physics engine written from scratch (sequential impulses, GJK/EPA, dynamic AABB tree, CCD, joints, islands and sleeping) with a sandbox that draws its internals. Zero dependencies.">
+<meta name="theme-color" content="#0d1217">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1217'/%3E%3Crect x='6' y='17' width='9' height='9' rx='1.5' fill='%23b6f04e'/%3E%3Ccircle cx='21' cy='11' r='5' fill='none' stroke='%23b6f04e' stroke-width='2.4'/%3E%3Cpath d='M4 28.5h24' stroke='%23566' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/impulse.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <a class="brand" href="#" id="brand" aria-label="Impulse"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="bk"/><rect x="6" y="17" width="9" height="9" rx="1.5" class="bx"/><circle cx="21" cy="11" r="5" class="ci"/><path d="M4 28.5h24" class="gr"/></svg><b>IMPULSE</b></a>
+    <div class="scenepick" role="group" aria-label="Scene">
+      <button class="ib" id="prevScene" type="button" aria-label="Previous scene" title="Previous scene ([)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="namebtn" id="sceneBtn" type="button" title="Open the scene library"><span id="sceneName">Pyramid</span></button>
+      <button class="ib" id="nextScene" type="button" aria-label="Next scene" title="Next scene (])"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="time" role="group" aria-label="Time controls">
+      <button class="ib" id="btnRew" type="button" aria-label="Rewind (hold)" title="Hold to rewind the last 10 s (R)"><svg viewBox="0 0 24 24"><path d="M11 6 4 12l7 6zM20 6l-7 6 7 6z"/></svg></button>
+      <button class="ib primary" id="btnPlay" type="button" aria-label="Pause" title="Pause / play (Space)"><svg class="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><svg class="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+      <button class="ib" id="btnStep" type="button" aria-label="Single step" title="Single step (.)"><svg viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM19 5v14"/></svg></button>
+      <label class="speed" title="Simulation speed (slow motion)"><span class="sr">Speed</span><select id="speed" aria-label="Simulation speed"><option value="1">1x</option><option value="0.5">1/2</option><option value="0.25">1/4</option><option value="0.1">1/10</option><option value="0.03">1/30</option></select></label>
+      <button class="ib" id="btnReset" type="button" aria-label="Reset scene" title="Reset the scene (Backspace)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4.5h4.5"/></svg></button>
+    </div>
+    <div class="grow"></div>
+    <div class="hud" id="hud" aria-live="off"><span id="hBodies">0 bodies</span><span id="hStep">0.0 ms</span><span id="hFps">60 fps</span></div>
+    <button class="ib" id="themeBtn" type="button" aria-label="Switch colour theme" title="Light / dark (L)"><svg viewBox="0 0 24 24" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg></button>
+    <button class="ib" id="helpBtn" type="button" aria-label="Help and shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+  </header>
+
+  <main class="stage" id="stage">
+    <nav class="rail" id="rail" role="toolbar" aria-label="Tools" aria-orientation="vertical">
+      <button class="tool on" data-tool="drag" type="button" title="Drag and select (V): grab a body with a mouse joint" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 3l5 15 2.5-6 6-2.5z"/></svg><span>Drag</span></button>
+      <div class="sep"></div>
+      <button class="tool" data-tool="box" type="button" title="Draw a box (B): drag a corner to the opposite corner" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span>Box</span></button>
+      <button class="tool" data-tool="circle" type="button" title="Draw a circle (C): drag from the centre" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12h8"/></svg><span>Circle</span></button>
+      <button class="tool" data-tool="capsule" type="button" title="Draw a capsule (K): drag along its axis" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/></svg><span>Capsule</span></button>
+      <button class="tool" data-tool="poly" type="button" title="Draw a polygon (P): click corners, double-click or Enter to close. Concave shapes are decomposed" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 18l3-11 8-2 3 9-5 5z"/></svg><span>Polygon</span></button>
+      <button class="tool" data-tool="free" type="button" title="Free draw (F): sketch any outline; it is simplified and cut into convex pieces" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 16c3-9 5 3 8-3s4-5 8-3"/></svg><span>Sketch</span></button>
+      <div class="sep"></div>
+      <button class="tool" data-tool="pin" type="button" title="Pin (1): fix a body to the world with a revolute joint at the click" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4"/><path d="M12 13v8"/></svg><span>Pin</span></button>
+      <button class="tool" data-tool="hinge" type="button" title="Hinge (2): click body A, then body B (or empty space for the world)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 8h6M15 16h6"/></svg><span>Hinge</span></button>
+      <button class="tool" data-tool="spring" type="button" title="Spring (3): drag from one body to another; a soft distance joint" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12h3l2-5 3 10 3-10 2 5h5"/></svg><span>Spring</span></button>
+      <button class="tool" data-tool="motor" type="button" title="Motor (4): a motorised hinge to the world at the click" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 4v3M20 12h-3M12 20v-3M4 12h3"/></svg><span>Motor</span></button>
+      <button class="tool" data-tool="weld" type="button" title="Weld (5): glue two bodies together at the click" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h7v6H4zM13 9h7v6h-7z"/><path d="M12 7v10"/></svg><span>Weld</span></button>
+      <button class="tool" data-tool="rope" type="button" title="Rope (6): drag between two bodies; a maximum-length joint" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7c6 0 4 10 9 10s3-10 9-10"/></svg><span>Rope</span></button>
+      <div class="sep"></div>
+      <button class="tool danger" data-tool="delete" type="button" title="Delete (Del / 7): click a body or a joint" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg><span>Delete</span></button>
+      <div class="grow"></div>
+      <button class="tool opt" id="staticBtn" type="button" title="New shapes are static (S)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 18h14M8 18v-6h8v6M10 9l2-3 2 3"/></svg><span>Static</span></button>
+    </nav>
+
+    <div class="view" id="view">
+      <canvas id="cv" tabindex="0" aria-label="Physics sandbox. Drag bodies, draw shapes with the tool palette, scroll to zoom."></canvas>
+      <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      <div class="graphs card" id="graphCard" aria-label="Energy and momentum">
+        <div class="ghead"><b>Conservation</b><span class="legend"><i class="k"></i>KE <i class="p"></i>PE <i class="e"></i>total</span><button class="mini" id="graphToggle" type="button" aria-label="Collapse graph" title="Collapse"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>
+        <div class="grow-row"><div class="lab">Energy <b id="gE">0 J</b></div><canvas id="gcE" width="260" height="46"></canvas></div>
+        <div class="grow-row"><div class="lab">Momentum <b id="gP">0</b></div><canvas id="gcP" width="260" height="34"></canvas></div>
+        <div class="grow-row"><div class="lab">Ang. mom. <b id="gL">0</b></div><canvas id="gcL" width="260" height="34"></canvas></div>
+      </div>
+      <div class="timeline" id="timeline">
+        <span class="tl-time" id="tlTime">t = 0.00 s</span>
+        <input type="range" id="tlRange" min="0" max="0" value="0" step="1" aria-label="Rewind position">
+        <span class="tl-state" id="tlState">LIVE</span>
+        <button class="mini live" id="tlLive" type="button" title="Jump back to the live edge">Live</button>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <aside class="panel" id="panel" aria-label="Controls">
+      <div class="handle" id="sheetHandle" role="button" tabindex="0" aria-label="Resize the panel"><i></i></div>
+      <nav class="tabs" id="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="scenes" class="on" aria-selected="true">Scenes</button>
+        <button type="button" role="tab" data-tab="debug" aria-selected="false">Debug</button>
+        <button type="button" role="tab" data-tab="inspect" aria-selected="false">Inspector</button>
+        <button type="button" role="tab" data-tab="graph" aria-selected="false" class="only-phone">Graph</button>
+      </nav>
+      <div class="panes">
+        <section class="pane on" id="pane-scenes" role="tabpanel">
+          <div class="scene-grid" id="sceneGrid"></div>
+          <div id="sceneParams" class="params" hidden></div>
+        </section>
+
+        <section class="pane" id="pane-debug" role="tabpanel">
+          <h3>Overlays</h3>
+          <div class="chips" id="overlayChips"></div>
+          <h3>Solver</h3>
+          <div class="field"><label for="viters">Velocity iterations <b id="vitersV">10</b></label><input type="range" id="viters" min="1" max="40" value="10"></div>
+          <div class="field"><label for="substeps">Substeps <b id="substepsV">1</b></label><input type="range" id="substeps" min="1" max="8" value="1"></div>
+          <div class="field two">
+            <label class="sel">Position correction<select id="poscorr"><option value="split">Split impulse</option><option value="baumgarte">Baumgarte</option><option value="none">None</option></select></label>
+            <label class="sel">Narrowphase<select id="narrow"><option value="sat">SAT + clipping</option><option value="gjk">GJK + EPA</option></select></label>
+          </div>
+          <div class="toggles" id="solverToggles"></div>
+          <div class="field"><label for="grav">Gravity <b id="gravV">-10.0</b></label><input type="range" id="grav" min="-30" max="30" step="0.5" value="-10"></div>
+          <h3>Convergence <span class="sub">penetration vs velocity iterations</span></h3>
+          <div class="conv">
+            <canvas id="convCv" width="300" height="150"></canvas>
+            <div class="row"><button class="btn" id="convRun" type="button">Measure</button><span class="fine" id="convNote">Cold start every step vs warm start, from the current state.</span></div>
+          </div>
+          <h3>Engine</h3>
+          <dl class="stats" id="statsList"></dl>
+        </section>
+
+        <section class="pane" id="pane-inspect" role="tabpanel">
+          <div id="inspEmpty" class="empty"><svg viewBox="0 0 24 24"><path d="M5 3l5 15 2.5-6 6-2.5z"/></svg><p>Click a body to inspect it. Mass, inertia, restitution and friction can be edited live.</p></div>
+          <div id="inspBody" hidden></div>
+        </section>
+
+        <section class="pane" id="pane-graph" role="tabpanel"><div id="graphHome"></div></section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <header><h2 id="helpTitle">Impulse: a physics engine you can see inside</h2><button class="ib" id="helpClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+    <p class="lede">A 2D rigid-body engine written from scratch: sequential impulses with warm starting, a dynamic AABB tree, SAT and GJK/EPA, continuous collision, joints, islands and sleeping. The sandbox draws what the engine is thinking. Everything is mock, deterministic and runs in your browser.</p>
+    <div class="cols">
+      <div><h3>Create</h3><dl><dt>B C K P F</dt><dd>Box, circle, capsule, polygon, sketch</dd><dt>V</dt><dd>Drag tool (mouse joint); click selects</dd><dt>1 - 6</dt><dd>Pin, hinge, spring, motor, weld, rope</dd><dt>Del / 7</dt><dd>Delete tool; Del removes the selection</dd><dt>S</dt><dd>New shapes static</dd><dt>Enter / Esc</dt><dd>Close polygon / cancel</dd></dl></div>
+      <div><h3>Time</h3><dl><dt>Space</dt><dd>Pause / play</dd><dt>.</dt><dd>Single step</dd><dt>R (hold)</dt><dd>Rewind; or scrub the timeline (last 10 s)</dd><dt>1/2 1/4 1/10</dt><dd>Slow motion (the speed menu in the header)</dd><dt>Backspace</dt><dd>Reset the scene</dd><dt>[ ]</dt><dd>Previous / next scene</dd></dl></div>
+      <div><h3>View and debug</h3><dl><dt>Wheel / pinch</dt><dd>Zoom</dd><dt>Right-drag / 2 fingers</dt><dd>Pan</dd><dt>0</dt><dd>Fit the scene</dd><dt>G</dt><dd>Toggle all overlays on / off</dd><dt>T H I</dt><dd>Contacts, AABB tree, islands</dd><dt>L</dt><dd>Light / dark</dd><dt>A D / arrows</dt><dd>Drive the car</dd></dl></div>
+    </div>
+    <p class="fine">Debug overlays: contact points with normal impulse arrows, the AABB tree and fat AABBs, islands coloured, sleeping bodies dimmed, joint anchors and reaction forces, velocity vectors, centres of mass. The Debug tab also has the solver controls and the convergence experiment.</p>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/shapes.js"></script>
+<script src="js/tree.js"></script>
+<script src="js/gjk.js"></script>
+<script src="js/collide.js"></script>
+<script src="js/joints.js"></script>
+<script src="js/world.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/render.js"></script>
+<script src="js/graphs.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-right" data-offset="356,56" data-pos-mobile="none"></script>
+</body>
+</html>

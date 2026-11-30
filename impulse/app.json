@@ -1,0 +1,10 @@
+{
+  "name": "Impulse",
+  "kind": "Simulation",
+  "hue": 90,
+  "order": 19,
+  "tagline": "A physics engine you can see inside",
+  "description": "A 2D rigid-body engine written from scratch: sequential impulses with warm starting, a dynamic AABB tree, SAT and GJK/EPA narrowphase, continuous collision, joints, islands and sleeping. The sandbox draws contacts, impulses, bounding volumes and islands, and rewinds the last ten seconds exactly.",
+  "tech": ["Sequential impulses", "GJK + EPA", "Dynamic AABB tree", "Continuous collision", "Joints and islands", "Deterministic rewind", "Canvas 2D"],
+  "added": "2026-11-29"
+}
