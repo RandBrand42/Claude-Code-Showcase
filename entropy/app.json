@@ -1,0 +1,10 @@
+{
+  "name": "Entropy",
+  "kind": "Engines",
+  "hue": 55,
+  "order": 17,
+  "tagline": "Compression and cryptography with every bit on show",
+  "description": "A laboratory where DEFLATE, arithmetic coding, rANS, BWT, SHA, AES-GCM, ChaCha20-Poly1305, X25519 and Ed25519 are all written from scratch and checked against Node's zlib and crypto. Compare codecs with the entropy bound, read a DEFLATE stream bit by bit, step AES and SHA-256, and tamper with ciphertext and signatures.",
+  "tech": ["DEFLATE and INFLATE", "Huffman (package-merge)", "Range coding and rANS", "Burrows-Wheeler", "SHA-2, SHA-3, BLAKE2b", "AES-GCM, ChaCha20-Poly1305", "X25519 and Ed25519", "Canvas 2D"],
+  "added": "2026-11-29"
+}

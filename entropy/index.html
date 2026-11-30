@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ENTROPY - compression and cryptography, written from scratch</title>
+<meta name="description" content="Entropy: DEFLATE, arithmetic coding, rANS, BWT, SHA, AES, ChaCha20-Poly1305, X25519 and Ed25519, every algorithm written from scratch in plain JavaScript, with the bits made visible. Zero dependencies.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0f12'/%3E%3Cg fill='%23f5c542'%3E%3Crect x='6' y='6' width='5' height='5' rx='1'/%3E%3Crect x='13.5' y='6' width='5' height='5' rx='1' opacity='.45'/%3E%3Crect x='21' y='6' width='5' height='5' rx='1'/%3E%3Crect x='6' y='13.5' width='5' height='5' rx='1' opacity='.45'/%3E%3Crect x='13.5' y='13.5' width='5' height='5' rx='1'/%3E%3Crect x='21' y='13.5' width='5' height='5' rx='1' opacity='.45'/%3E%3Crect x='6' y='21' width='5' height='5' rx='1'/%3E%3Crect x='13.5' y='21' width='5' height='5' rx='1' opacity='.45'/%3E%3Crect x='21' y='21' width='5' height='5' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/entropy.css">
+<link rel="stylesheet" href="css/panels.css">
+<link rel="stylesheet" href="css/panels2.css">
+<link rel="stylesheet" href="css/panels3.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#squeeze" aria-label="Entropy, home">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" class="logo"><rect width="32" height="32" rx="8" class="lb"/><g class="lg"><rect x="6" y="6" width="5" height="5" rx="1"/><rect x="13.5" y="6" width="5" height="5" rx="1" opacity=".4"/><rect x="21" y="6" width="5" height="5" rx="1"/><rect x="6" y="13.5" width="5" height="5" rx="1" opacity=".4"/><rect x="13.5" y="13.5" width="5" height="5" rx="1"/><rect x="21" y="13.5" width="5" height="5" rx="1" opacity=".4"/><rect x="6" y="21" width="5" height="5" rx="1"/><rect x="13.5" y="21" width="5" height="5" rx="1" opacity=".4"/><rect x="21" y="21" width="5" height="5" rx="1"/></g></svg>
+    <b>ENTROPY</b><span class="sub">compression and cryptography, from scratch</span>
+  </a>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-tab="squeeze" id="t-squeeze" aria-controls="tab-squeeze"><i>1</i>Squeeze</button>
+    <button type="button" role="tab" data-tab="bits" id="t-bits" aria-controls="tab-bits"><i>2</i>Bit explorer</button>
+    <button type="button" role="tab" data-tab="ciphers" id="t-ciphers" aria-controls="tab-ciphers"><i>3</i>Ciphers</button>
+    <button type="button" role="tab" data-tab="keys" id="t-keys" aria-controls="tab-keys"><i>4</i>Keys</button>
+    <button type="button" role="tab" data-tab="race" id="t-race" aria-controls="tab-race"><i>5</i>Race</button>
+  </nav>
+  <div class="actions">
+    <button class="ib" id="themeBtn" type="button" aria-label="Switch colour theme" title="Light / dark (D)"><svg viewBox="0 0 24 24" class="i-moon"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></svg><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/></svg></button>
+    <button class="ib" id="helpBtn" type="button" aria-label="Help and shortcuts" title="Help (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="tab" id="tab-squeeze" role="tabpanel" aria-labelledby="t-squeeze" hidden></section>
+  <section class="tab" id="tab-bits" role="tabpanel" aria-labelledby="t-bits" hidden></section>
+  <section class="tab" id="tab-ciphers" role="tabpanel" aria-labelledby="t-ciphers" hidden></section>
+  <section class="tab" id="tab-keys" role="tabpanel" aria-labelledby="t-keys" hidden></section>
+  <section class="tab" id="tab-race" role="tabpanel" aria-labelledby="t-race" hidden></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="sheet">
+    <button class="ib x" id="helpClose" type="button" aria-label="Close help">&times;</button>
+    <h2 id="helpTitle">Entropy, a lab you can watch</h2>
+    <p class="lead">Every algorithm here is written from scratch in plain JavaScript (no libraries, no network, mock data only) and checked against Node's zlib and crypto in the test suite.</p>
+    <div class="cols">
+      <div><h3>Tabs</h3><dl>
+        <dt>1 Squeeze</dt><dd>Run thirteen codecs on your data; compare with the entropy bound and the browser's own deflate. Watch LZ77 slide a window and a Huffman tree grow.</dd>
+        <dt>2 Bit explorer</dt><dd>Every bit of a DEFLATE, zlib or gzip stream, labelled. Hover a bit or a row to link bits to meaning.</dd>
+        <dt>3 Ciphers</dt><dd>SHA-256 rounds, AES state matrix, avalanche heat map, ECB vs CBC vs CTR vs GCM on an image, GCM tamper detection.</dd>
+        <dt>4 Keys</dt><dd>An X25519 handshake between two simulated parties, and Ed25519 signatures with tamper demos.</dd>
+        <dt>5 Race</dt><dd>Our implementations against WebCrypto and CompressionStream, as throughput.</dd></dl></div>
+      <div><h3>Keys</h3><dl>
+        <dt><kbd>1</kbd> to <kbd>5</kbd></dt><dd>Switch tab</dd>
+        <dt><kbd>D</kbd></dt><dd>Light or dark theme</dd>
+        <dt><kbd>?</kbd></dt><dd>This help</dd>
+        <dt><kbd>Tab</kbd>, <kbd>Space</kbd></dt><dd>Move to a control and press it: Play, Step, Reset on every animation</dd>
+        <dt><kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>In the Bit explorer grid: previous or next field</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close</dd></dl>
+        <p class="fine warn">The cryptography is educational. It is not constant-time and has had no side-channel review. Use WebCrypto for anything real.</p></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/checksum.js"></script>
+<script src="js/huffman.js"></script>
+<script src="js/lz77.js"></script>
+<script src="js/deflate.js"></script>
+<script src="js/inflate.js"></script>
+<script src="js/arith.js"></script>
+<script src="js/bwt.js"></script>
+<script src="js/lzcodecs.js"></script>
+<script src="js/entropy.js"></script>
+<script src="js/codecs.js"></script>
+<script src="js/hash.js"></script>
+<script src="js/aes.js"></script>
+<script src="js/chacha.js"></script>
+<script src="js/curves.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/tab-squeeze.js"></script>
+<script src="js/tab-bits.js"></script>
+<script src="js/tab-ciphers.js"></script>
+<script src="js/tab-keys.js"></script>
+<script src="js/tab-race.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="bottom-right" data-offset="14,14" data-pos-mobile="none"></script>
+</body>
+</html>
