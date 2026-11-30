@@ -8,15 +8,15 @@ window.SHOWCASE_REGISTRY = {
   "stats": [
     [
       "apps",
-      17
+      23
     ],
     [
       "source files",
-      312
+      510
     ],
     [
       "lines of code",
-      58557
+      88721
     ],
     [
       "runtime dependencies",
@@ -225,6 +225,147 @@ window.SHOWCASE_REGISTRY = {
       "readme": true,
       "files": 21,
       "lines": 3294
+    },
+    {
+      "id": "quorum",
+      "name": "Quorum",
+      "kind": "Engines",
+      "tagline": "A Raft cluster you can watch and break",
+      "description": "A complete Raft implementation running in a deterministic simulator: elections, replication, snapshots, membership change and linearizable reads, with chaos controls, time travel by replay from the seed, a live safety-invariant monitor and a linearizability checker. Switch on a known bug and watch the checks catch it.",
+      "tech": [
+        "Raft consensus",
+        "Deterministic simulation",
+        "Linearizability checking",
+        "Invariant monitor",
+        "Time-travel replay",
+        "Fault injection",
+        "Canvas 2D"
+      ],
+      "hue": 300,
+      "order": 14,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/quorum.webp",
+      "readme": true,
+      "files": 23,
+      "lines": 3616
+    },
+    {
+      "id": "tabula",
+      "name": "Tabula",
+      "kind": "Engines",
+      "tagline": "A database you can look inside",
+      "description": "Tabula is a relational database written from scratch: a SQL parser and cost-based optimiser, a Volcano executor, 4 KB slotted pages under a buffer pool, B+tree indexes, a write-ahead log with ARIES crash recovery and MVCC snapshot isolation. Query plans, page maps, trees, the log and two live sessions are all visible, over about 52,000 invented rows.",
+      "tech": [
+        "SQL engine",
+        "Cost-based optimiser",
+        "B+trees",
+        "ARIES recovery",
+        "MVCC"
+      ],
+      "hue": 120,
+      "order": 15,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/tabula.webp",
+      "readme": true,
+      "files": 35,
+      "lines": 6344
+    },
+    {
+      "id": "chronicle",
+      "name": "Chronicle",
+      "kind": "Engines",
+      "tagline": "Git, rebuilt in your browser",
+      "description": "Git re-implemented from scratch: SHA-1, DEFLATE, objects, delta-compressed packfiles, Myers diff, three-way merge, rebase, stash, bisect and a reflog, behind a terminal and an animated commit graph. Click any hash to take the object apart; export a .tar that real git opens.",
+      "tech": [
+        "SHA-1",
+        "DEFLATE",
+        "Packfiles",
+        "Myers diff",
+        "Three-way merge",
+        "SVG graph"
+      ],
+      "hue": 15,
+      "order": 16,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/chronicle.webp",
+      "readme": true,
+      "files": 38,
+      "lines": 6273
+    },
+    {
+      "id": "entropy",
+      "name": "Entropy",
+      "kind": "Engines",
+      "tagline": "Compression and cryptography with every bit on show",
+      "description": "A laboratory where DEFLATE, arithmetic coding, rANS, BWT, SHA, AES-GCM, ChaCha20-Poly1305, X25519 and Ed25519 are all written from scratch and checked against Node's zlib and crypto. Compare codecs with the entropy bound, read a DEFLATE stream bit by bit, step AES and SHA-256, and tamper with ciphertext and signatures.",
+      "tech": [
+        "DEFLATE and INFLATE",
+        "Huffman (package-merge)",
+        "Range coding and rANS",
+        "Burrows-Wheeler",
+        "SHA-2, SHA-3, BLAKE2b",
+        "AES-GCM, ChaCha20-Poly1305",
+        "X25519 and Ed25519",
+        "Canvas 2D"
+      ],
+      "hue": 55,
+      "order": 17,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/entropy.webp",
+      "readme": true,
+      "files": 41,
+      "lines": 4289
+    },
+    {
+      "id": "attend",
+      "name": "Attend",
+      "kind": "Science",
+      "tagline": "A small GPT, trained live, every layer visible",
+      "description": "Attend trains a small GPT in your browser with every layer written from scratch: a reverse-mode autodiff engine, AdamW, a byte-pair tokenizer and KV-cache sampling. Watch the loss fall against the bigram baseline, click a token to see what the model considered, and open the attention maps, head labels and embeddings as it learns.",
+      "tech": [
+        "Autodiff",
+        "Transformer",
+        "AdamW",
+        "Byte-pair encoding",
+        "Web Worker",
+        "Canvas"
+      ],
+      "hue": 250,
+      "order": 18,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/attend.webp",
+      "readme": true,
+      "files": 32,
+      "lines": 3514
+    },
+    {
+      "id": "impulse",
+      "name": "Impulse",
+      "kind": "Simulation",
+      "tagline": "A physics engine you can see inside",
+      "description": "A 2D rigid-body engine written from scratch: sequential impulses with warm starting, a dynamic AABB tree, SAT and GJK/EPA narrowphase, continuous collision, joints, islands and sleeping. The sandbox draws contacts, impulses, bounding volumes and islands, and rewinds the last ten seconds exactly.",
+      "tech": [
+        "Sequential impulses",
+        "GJK + EPA",
+        "Dynamic AABB tree",
+        "Continuous collision",
+        "Joints and islands",
+        "Deterministic rewind",
+        "Canvas 2D"
+      ],
+      "hue": 90,
+      "order": 19,
+      "feature": false,
+      "added": "2026-11-29",
+      "image": "assets/thumbs/impulse.webp",
+      "readme": true,
+      "files": 29,
+      "lines": 6128
     },
     {
       "id": "meridian",

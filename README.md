@@ -1,6 +1,6 @@
 # Claude Code Showcase
 
-### Seventeen interactive apps. Written by hand. Zero runtime dependencies.
+### Twenty-three interactive apps. Written by hand. Zero runtime dependencies.
 
 A game room with a chess engine, checkers, blackjack, poker, solitaire and a slot machine. A fluid-dynamics instrument that paints with light. A neural network you can watch think. A synthesizer and drum
 machine made of math. A gravity simulator you can rewind. A notebook whose notes grow into a galaxy. A laser puzzle
@@ -12,7 +12,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 
 | | |
 |---|---|
-| **Apps** | 17 |
+| **Apps** | 23 |
 | **Source files** | 97 (HTML, CSS, JS) |
 | **Lines of code** | about 24,000 |
 | **Runtime dependencies** | 0 |
@@ -31,7 +31,7 @@ offline; the two labelled exceptions are Atmos (live weather, alerts and local n
 1. [Quick start](#1-quick-start)
 2. [Meet the apps](#2-meet-the-apps)
    - [Parlor](#parlor---six-games-one-room) - chess engine, checkers, blackjack, poker, solitaire and a Hold & Spin slot
-   - [Gridline](#gridline---a-spreadsheet-engine), [Kernel](#kernel---a-language-you-can-watch-run), [Loom](#loom---a-vector-canvas-two-tabs-edit-together), [Terra](#terra---a-procedural-planet), [Aether](#aether---a-path-tracer-that-refines-as-you-watch), [Cartograph](#cartograph---routing-and-live-traffic-on-a-city-that-does-not-exist), [Tuner](#tuner---a-tuner-that-shows-its-working)
+   - [Gridline](#gridline---a-spreadsheet-engine), [Kernel](#kernel---a-language-you-can-watch-run), [Loom](#loom---a-vector-canvas-two-tabs-edit-together), [Terra](#terra---a-procedural-planet), [Aether](#aether---a-path-tracer-that-refines-as-you-watch), [Cartograph](#cartograph---routing-and-live-traffic-on-a-city-that-does-not-exist), [Tuner](#tuner---a-tuner-that-shows-its-working), [Quorum](#quorum---a-raft-cluster-you-can-watch-break-and-rewind), [Tabula](#tabula---a-database-engine-you-can-look-inside), [Chronicle](#chronicle---git-rebuilt-from-scratch), [Entropy](#entropy---compression-and-cryptography-with-every-bit-on-show), [Attend](#attend---a-small-gpt-trained-live-in-your-browser), [Impulse](#impulse---a-2d-physics-engine-with-its-internals-on-show)
    - [Fluxfield](#fluxfield---liquid-light) - GPU fluid and light instrument
    - [Neuron Forge](#neuron-forge---watch-a-network-learn) - a neural network that learns in front of you
    - [Resonance](#resonance---a-studio-made-of-math) - synth, drum machine and sequencer
@@ -182,6 +182,66 @@ sounds are rendered offline and measured. About 6,000 lines in 50 files.
 **The pitch.** Two independent pitch detectors (YIN and McLeod) running side by side, a live log-frequency spectrogram, guitar, bass, ukulele and voice modes with a vibrato readout, three temperaments, a hold-the-note game, and a demo instrument so it works without a microphone. Audio is analysed in the page and never leaves the device. **Verified by** about 720 node checks (sine accuracy from A0 to C8 median 0.001 cent in the guitar range, 0% false pitches on silence and noise, FFT against a naive DFT to 1e-9) and the demo sources driven end to end in a browser. No real microphone or instrument was available.
 
 [Full README](tuner/README.md) | [Launch](tuner/index.html)
+
+---
+
+### Quorum - a Raft cluster you can watch, break and rewind
+
+![Quorum](quorum/screenshots/hero.png)
+
+**The pitch.** A complete Raft implementation (PreVote, snapshots, membership change, linearizable reads, exactly-once clients) running in a deterministic simulator with a virtual clock, lossy networks, partitions and crashes that tear unsynced writes. Drag a cut across the ring, kill the leader, scrub back in time, and inject six known bugs to watch the invariants fail. **Verified by** 5,000 seeded chaos runs (16 million events, every safety invariant checked after every event, zero violations), a linearizability checker cross-checked against brute force on 2,000 histories, and mutation testing: all six injected bugs are caught. Only headless Edge; the disk model has no bit rot.
+
+[Full README](quorum/README.md) | [Launch](quorum/index.html)
+
+---
+
+### Tabula - a database engine you can look inside
+
+![Tabula](tabula/screenshots/hero.png)
+
+**The pitch.** SQL from the lexer to the disk: a parser, cost-based optimiser, Volcano executor, 4 KB slotted pages, buffer pool, B+trees, a write-ahead log with ARIES recovery and snapshot-isolation MVCC, over a 52,000-row mock bookshop. EXPLAIN ANALYZE draws the plan tree with estimated against actual rows; a crash button replays recovery; two sessions side by side show isolation. **Verified by** differential testing against real SQLite (5,400 random queries and 9,000 DML statements, zero mismatches), 787 injected crash points plus 1,722 crashes during recovery with no violations, and B+tree invariants after every one of 54,493 operations. Snapshot isolation only; the disk is simulated.
+
+[Full README](tabula/README.md) | [Launch](tabula/index.html)
+
+---
+
+### Chronicle - Git, rebuilt from scratch
+
+![Chronicle](chronicle/screenshots/hero.png)
+
+**The pitch.** Git's object model, SHA-1, DEFLATE, packfiles with deltas, Myers/patience/histogram diff and three-way merge, written from scratch with a terminal, an animated commit graph, an object inspector that recomputes a SHA-1 round by round, and ten guided scenarios. **Verified by** real git 2.55 as the oracle: identical object ids for 1,000 blobs, 1,000 trees and 1,000 commits; 1,000 of 1,000 byte-identical diffs and `git merge-file` results; 120 branch histories (51 criss-cross) merging like real git; packs accepted by `git verify-pack`, and `git fsck --full --strict` clean on our export. A longer workflow fuzz stopped on 2 mismatches (the README says so); only exact renames are detected.
+
+[Full README](chronicle/README.md) | [Launch](chronicle/index.html)
+
+---
+
+### Entropy - compression and cryptography with every bit on show
+
+![Entropy](entropy/screenshots/hero.png)
+
+**The pitch.** DEFLATE and thirteen codecs (range coding, rANS, Burrows-Wheeler, LZW), SHA-1/2/3, BLAKE2b, AES-GCM, ChaCha20-Poly1305, X25519 and Ed25519, all from scratch. Compare every codec with the entropy bound, read a DEFLATE stream bit by bit, step AES round by round, see the ECB penguin problem and an avalanche heat map. **Verified by** about 236,000 checks against Node's zlib and crypto: 5,000 zlib streams decoded byte-exact, our DEFLATE within 0.1 percent of zlib at levels 6 and 9, every hash, cipher and curve interoperating both ways, and 5,000 corrupted streams that never hang. The crypto is educational, not constant-time.
+
+[Full README](entropy/README.md) | [Launch](entropy/index.html)
+
+---
+
+### Attend - a small GPT trained live in your browser
+
+![Attend](attend/screenshots/hero.png)
+
+**The pitch.** A transformer with its own automatic differentiation, byte-pair tokenizer, AdamW and KV cache, trained in a worker while you watch the loss beat the bigram baseline, then explored through attention heat maps, head labels and token-probability shading. **Verified by** finite-difference gradient checks on every operation (worst relative error 4e-10) and the whole model (4e-8), a causality test over 236 perturbations, KV-cache generation matching the full forward pass, bit-identical reruns, and an honest result: 16 of 20 held-out sums correct after a minute of training. No induction head was found on a trained model.
+
+[Full README](attend/README.md) | [Launch](attend/index.html)
+
+---
+
+### Impulse - a 2D physics engine with its internals on show
+
+![Impulse](impulse/screenshots/hero.png)
+
+**The pitch.** A rigid-body engine from the broadphase tree to the sequential-impulse solver: SAT and GJK/EPA, warm starting, nine joint types, sleeping, continuous collision detection and 10-second deterministic rewind, in a sandbox with overlays for contacts, AABB trees, islands and solver convergence. **Verified by** 4,510 checks: analytic projectile, pendulum, friction and collision results; a 20-high pyramid stable to 2.5 cm and asleep in 1.7 s; bullets at up to 2,000 m/s tunnel in 351 of 360 trials without CCD and 0 of 360 with it; broadphase equal to brute force in 16,000 comparisons; 2,000 fuzzed scenes with no NaN. Pendulum error is 3.1 percent at large swings (documented).
+
+[Full README](impulse/README.md) | [Launch](impulse/index.html)
 
 ---
 

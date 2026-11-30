@@ -1,5 +1,19 @@
 # Changelog
 
+## Round 7 - six engines, each checked against real software
+
+| App | What it is | Evidence |
+|---|---|---|
+| **Quorum** | Deterministic Raft laboratory: chaos, time travel, live invariants, linearizability checker, six injectable bugs. | 5,000 seeded runs, 16M events, 0 violations; all 6 mutants caught; checker vs brute force on 2,000 histories |
+| **Tabula** | SQL engine: parser, cost-based planner, B+trees, WAL/ARIES, MVCC, EXPLAIN ANALYZE. | 5,400 queries and 9,000 DML statements vs real SQLite, 0 mismatches; 787 crash points; ~142,000 checks |
+| **Chronicle** | Git from scratch: objects, packs, diff, merge, rebase, terminal, graph, object inspector. | vs real git 2.55: ids, diffs, merge-file, packs, fsck; 12 test files. A 150-sequence workflow fuzz stopped on 2 mismatches (see its README) |
+| **Entropy** | DEFLATE, 13 codecs, hashes, AES-GCM, ChaCha20-Poly1305, X25519, Ed25519, bit explorer. | ~236,000 checks vs node zlib and crypto; RFC vectors |
+| **Attend** | A GPT with its own autodiff, trained live; attention visualiser. | gradient checks to 4e-8, causality, KV cache, 16/20 held-out sums |
+| **Impulse** | 2D rigid-body engine with debug overlays, CCD, joints, rewind. | 4,510 checks; tunnelling 0/360 with CCD vs 351/360 without |
+| **Suite** | 23 apps; `npm test` now takes about 10 minutes because several suites run thousands of differential cases. | |
+
+**Not verified:** real-GPU/60 fps figures (software rendering only), touch input, browsers other than Edge, a real microphone for Tuner; the physics, Raft and database engines are simulations, not production systems. Chronicle detects exact renames only; Tabula is snapshot isolation only; Entropy's cryptography is not constant-time.
+
 ## Round 6 - Parlor casino, cash-out vouchers, polish, and two more apps
 
 | Area | Change | Evidence |
