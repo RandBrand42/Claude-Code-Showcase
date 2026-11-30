@@ -5,7 +5,7 @@ Commit and push after each numbered item, so a stop at any point leaves a workin
 
 ## Status (updated after implementation)
 
-- **A1 done** (`npm test`). **A2 and A3 done** (gallery copy, New ribbon, header artefact explained). A4 to A7 done in Round 6 (see CHANGELOG); A8 (trim the root README history) not started.
+- **A1 done** (`npm test`). **A2 and A3 done** (gallery copy, New ribbon, header artefact explained). A4 to A7 done in Round 6 (see CHANGELOG); A8 resolved: the README already leads with the apps (section 2) and keeps the history in the section 5 appendix, so the Parlor entry and counts were refreshed instead of restructuring.
 - **B1 expanded and done as "Parlor"**: the chess app became a six-game room (chess, checkers, blackjack, poker, solitaire, slots) at the user's request. **B2 to B6 (Gridline, Kernel, Loom, Terra, Aether) are done**, each built by its own agent and re-verified before committing; see CHANGELOG, Round 5.
 
 ## Ground rules (unchanged from earlier rounds)

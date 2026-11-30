@@ -97,7 +97,7 @@ Each app also has its own detailed `README.md`.
 hints, review mode and verified mate puzzles; checkers with animated multi-jumps; blackjack with a basic-strategy
 hint; Texas hold'em against three computer opponents; Klondike solitaire with the classic victory cascade; and
 *Lantern Link*, a slot machine with Hold & Spin, Free Games with doubled wilds and four progressive jackpots. Every
-sound is synthesized. Everything uses **play credits only**: no real money, no purchases.
+sound is synthesized. A 3D look (with a 2D switch), themes, eight card backs, six sound packs, true 3D chess pieces, a lit fire-breathing dragon, a toggleable depth-of-field casino-lobby backdrop for the slot, and a **Cash out** button in every game that prints a collectible voucher into a Voucher box. Everything uses **play credits only**: no real money, no purchases.
 
 **Try this first.** Open **Slots** and press the spin button (or `Space`); open **Info** to see the honest return
 numbers. Then try **Chess** on level 5 with the hint button, or **Blackjack** with the strategy hint switched on.
@@ -106,7 +106,7 @@ numbers. Then try **Chess** on level 5 with the hint button, or **Blackjack** wi
 published move-count tables (4,865,609 positions at depth 5 from the start); the checkers engine matches its published
 counts; the blackjack table's simulated house edge is 0.45% (textbook for its rules); the poker evaluator reproduces
 the published seven-card odds; the slot's maths was tuned by simulating millions of spins (about 92% return). All 45
-sounds are rendered offline and measured. About 3,100 dense lines.
+sounds are rendered offline and measured. About 6,000 lines in 50 files.
 
 > **Honest caveat:** nobody has listened to the sounds (levels are measured, not judged by ear), and the slot is an
 > original game in a familiar style; a real gambling product would need legal and regulatory review.
