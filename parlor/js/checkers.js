@@ -68,7 +68,7 @@
       const st = C.status(S.pos); if (st.over) return finish(st); refreshStatus(); if (S.pos.turn !== S.human) engine();
     }
     function finish(st) {
-      S.over = true; S.busy = false; const win = st.winner === S.human, draw = st.winner === null;
+      S.over = true; S.res = st; S.busy = false; const win = st.winner === S.human, draw = st.winner === null;
       status(draw ? 'Draw' : win ? 'You win!' : 'Engine wins', st.reason); if (draw) sfx.draw(); else if (win) { sfx.win(2); if (P.fx) { P.fx.fireworks(5); P.fx.confetti(90); } } else sfx.lose();
       setTimeout(() => { if (S.dead) return; const m = el('div', 'modal'); m.innerHTML = `<div class="card"><h3>${draw ? 'Draw' : win ? 'You win!' : 'Engine wins'}</h3><p>${st.reason}</p><div class="row"><button class="btn gold" data-a="n">New game</button><button class="btn" data-a="c">Close</button></div></div>`; m.addEventListener('click', (e) => { const a = e.target.closest('[data-a]'); if (a || e.target === m) { m.remove(); if (a && a.dataset.a === 'n') newGame(S.human); } }); document.body.appendChild(m); S.modal = m; }, 700);
     }
@@ -95,7 +95,7 @@
     }
     bd.addEventListener('click', (e) => { const d = e.target.closest('.cs'); if (d) click(+d.dataset.i); });
     function newGame(color) {
-      S.token++; S.busy = false; S.anim = false; if (S.modal) S.modal.remove(); S.human = +color; S.pos = C.newPosition(); S.stack = []; S.log = []; S.sel = -1; S.prefix = null; S.over = false; S.hint = null; S.last = null; buildBoard(); sfx.shuffle(3); render(); refreshStatus(); if (S.pos.turn !== S.human) engine();
+      S.token++; S.busy = false; S.anim = false; if (S.modal) S.modal.remove(); S.vt0 = Date.now(); S.cashed = false; S.res = null; S.human = +color; S.pos = C.newPosition(); S.stack = []; S.log = []; S.sel = -1; S.prefix = null; S.over = false; S.hint = null; S.last = null; buildBoard(); sfx.shuffle(3); render(); refreshStatus(); if (S.pos.turn !== S.human) engine();
     }
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-new]'); if (b) { sfx.click(); newGame(b.dataset.new); } });
     lv.addEventListener('change', () => { S.level = +lv.value; try { localStorage.setItem('parlor.ck.level', S.level); } catch (e) { /* ignore */ } sfx.click(); });
@@ -106,6 +106,15 @@
     });
     $('#ckHint', root).addEventListener('click', () => { sfx.click(); if (!myTurn()) return; const r = C.think(S.pos, { depth: 8, time: 700 }); if (r && r.move) { S.hint = r.move; render(); } });
     $('#ckResign', root).addEventListener('click', () => { if (S.over) return; sfx.click(); finish({ over: true, winner: S.human ^ 1, reason: 'resignation' }); });
+    if (P.voucher && P.voucher.attach) {   // Cash out: ends the game (counts as a resignation if it is still running) and prints a score voucher (voucher.js)
+      P.voucher.attach({ game: 'checkers', host: $('#ckResign', root).parentNode, cls: 'sm',
+        can: () => (S.dead ? 'This table is closed' : S.cashed ? 'This game was already cashed out: start a new game.' : S.anim ? 'Wait for the move to finish.' : !S.log.length ? 'Play at least one move first.' : null),
+        confirm: () => (S.over ? null : 'Cash out and end this game? It counts as a resignation: the position is scored on a collectible voucher and cannot be resumed.'),
+        snapshot: () => { const r = S.over && S.res && 'winner' in S.res ? S.res : null; let result = 'cashed'; if (r) result = r.winner === null ? 'draw' : r.winner === S.human ? 'win' : r.reason === 'resignation' ? 'resigned' : 'loss'; return { result, reason: r ? r.reason : '', plies: S.log.length, level: S.level, levels: LEVELS.length, levelName: LEVELS[S.level].n, seconds: (Date.now() - S.vt0) / 1000, color: S.human === C.BLACK ? 'Black' : 'Red' }; },
+        settle: (v) => { S.cashed = true; if (!S.over) { S.token++; S.busy = false; S.over = true; S.res = { cashed: true }; S.sel = -1; S.prefix = null; S.hint = null; status('Cashed out', 'Voucher ' + v.serial); render(); } },
+        after: () => ({ title: 'Cashed out', sub: 'Your game was scored and printed on a collectible voucher. Score vouchers cannot be redeemed for credits.', actions: [{ label: 'New game', cls: 'gold', run: (close) => { close(); newGame(S.human); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+    }
     S.cleanup = () => { S.dead = true; S.token++; if (S.modal) S.modal.remove(); };
     mount.state = S; newGame(C.BLACK); window.__ck = { S, C, play, newGame };
   }

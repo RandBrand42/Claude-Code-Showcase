@@ -87,6 +87,7 @@
     let h = '<div class="sp-sec"><h4>Look</h4><div class="seg"><button type="button" data-m="3d" aria-pressed="' + (L.mode === '3d') + '">3D</button><button type="button" data-m="2d" aria-pressed="' + (L.mode === '2d') + '">2D</button></div></div>';
     h += '<div class="sp-sec"><h4>' + (g === 'slots' ? 'Cabinet' : g === 'chess' || g === 'checkers' ? 'Board' : 'Table') + '</h4><div class="sp-grid">' + ts.map((t) => '<button type="button" class="sp-th" data-theme="' + t.id + '" aria-pressed="' + (t === cur) + '" title="' + esc(t.name) + '"><i style="background:linear-gradient(135deg,' + t.sw[0] + ' 50%,' + t.sw[1] + ' 50%)"></i><span>' + esc(t.name) + '</span></button>').join('') + '</div></div>';
     if (CARD_GAMES[g] && P.cards) h += '<div class="sp-sec"><h4>Card back</h4><div class="sp-backs">' + Object.keys(P.cards.BACKS).map((id) => '<button type="button" class="sp-back" data-back="' + id + '" aria-pressed="' + (id === back) + '" title="' + esc(P.cards.BACKS[id].name) + '">' + uniq(P.cards.backSvg(id)) + '<span>' + esc(P.cards.BACKS[id].name) + '</span></button>').join('') + '</div></div>';
+    if (g === 'slots' && P.casino) { const on = P.casino.effective(); h += '<div class="sp-sec"><h4>Background</h4><button type="button" class="sp-casino" data-casino aria-pressed="' + on + '"><b>Casino lobby</b><span>' + (on ? 'On' : 'Off') + '</span></button></div>'; }
     if (g === 'chess') h += '<p class="sp-note">Pieces are drawn in 3D from their own shapes. The material follows the board theme.</p>';
     h += '<div class="sp-sec"><h4>Sound pack</h4><div class="sp-packs">' + Object.keys(P.sfx.packs).map((id) => '<button type="button" class="sp-pack" data-pack="' + id + '" aria-pressed="' + (id === pack) + '"><b>' + esc(P.sfx.packs[id].name) + '</b><span>' + esc(P.sfx.packs[id].note) + '</span></button>').join('') + '</div></div>';
     pop.innerHTML = h;
@@ -100,10 +101,11 @@
       const m = e.target.closest('[data-m]'); if (m) { P.sfx.click(); L.setMode(m.dataset.m); return; }
       const t = e.target.closest('[data-theme]'); if (t) { P.sfx.click(); L.setTheme(g, t.dataset.theme); return; }
       const b = e.target.closest('[data-back]'); if (b) { P.sfx.flip(); L.setBack(g, b.dataset.back); return; }
-      const k = e.target.closest('[data-pack]'); if (k) L.setPack(g, k.dataset.pack);
+      const k = e.target.closest('[data-pack]'); if (k) { L.setPack(g, k.dataset.pack); return; }
+      if (e.target.closest('[data-casino]') && P.casino) { P.sfx.click(); P.casino.toggle(); renderPanel(); }
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('#stylePop')) closePanel(); });
     addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanel(); });
   }
-  L.init = () => { document.body.dataset.look = L.mode; bind(); Array.from($('#lookSeg').children).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === L.mode))); };
+  L.init = () => { document.body.dataset.look = L.mode; bind(); if (P.casino) P.casino.onChange(() => { const pop = $('#stylePop'); if (pop && !pop.hidden) renderPanel(); }); Array.from($('#lookSeg').children).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.m === L.mode))); };
 })();

@@ -168,7 +168,7 @@
       else if (m.promo) { const k = at(m.to); if (k) P.fx.burst(k[0], k[1], { n: 34, speed: 5, ring: 70 }); }
     }
     function finish(st) {
-      S.over = true; S.busy = false; const youWon = (st.result === '1-0' && S.human === 0) || (st.result === '0-1' && S.human === 1), draw = st.result === '1/2-1/2';
+      S.over = true; S.res = st; S.busy = false; const youWon = (st.result === '1-0' && S.human === 0) || (st.result === '0-1' && S.human === 1), draw = st.result === '1/2-1/2';
       const title = S.watch ? (draw ? 'Draw' : (st.result === '1-0' ? 'White wins' : 'Black wins')) : draw ? 'Draw' : youWon ? 'You win!' : 'Engine wins';
       setStatus(title, st.reason); S.watch = false; $('#cWatch', root).textContent = 'Watch engines'; render();
       if (S.puzzle) return; if (draw) sfx.draw(); else if (youWon) sfx.win(2); else sfx.lose();
@@ -231,7 +231,7 @@
 
     /* ---------------- game flow ---------------- */
     function newGame(color, startFen) {
-      brain.reset(); S.token++; if (S.modal) S.modal.remove(); S.puzzle = null; S.watch = false; $('#cWatch', root).textContent = 'Watch engines';
+      brain.reset(); S.token++; if (S.modal) S.modal.remove(); S.puzzle = null; S.watch = false; $('#cWatch', root).textContent = 'Watch engines'; S.vt0 = Date.now(); S.cashed = false; S.res = null;
       S.human = color === 'r' ? (Math.random() < 0.5 ? 0 : 1) : +color; S.start = startFen || g.STARTFEN; g.setFen(S.start); S.hist = []; S.fens = [S.start]; S.evals = [0]; S.last = null; S.sel = -1; S.targets = []; S.view = null; S.over = false; S.busy = false; S.hint = null;
       S.flip = S.human === 1; buildSquares(); sfx.shuffle(4); render(); $('#cOpen', root).textContent = ''; $('#cThink', root).textContent = ''; refreshStatus(); next(false);
     }
@@ -289,6 +289,16 @@
     $('#cFen', root).addEventListener('click', () => copy(g.getFen(), 'FEN copied'));
     const keys = (e) => { if (e.target.closest('input,select,textarea')) return; if (e.key === 'ArrowLeft') { const c = S.view === null ? S.hist.length : S.view; S.view = Math.max(0, c - 1); render(); } else if (e.key === 'ArrowRight') { const c = S.view === null ? S.hist.length : S.view; S.view = c + 1 >= S.hist.length ? null : c + 1; render(); } else if (e.key === 'End') { S.view = null; render(); } };
     addEventListener('keydown', keys);
+    if (P.voucher && P.voucher.attach) {   // Cash out: ends the game (counts as a resignation if it is still running) and prints a score voucher (voucher.js)
+      const gone = () => S.over && S.res && S.res.result;
+      P.voucher.attach({ game: 'chess', host: $('#cResign', root).parentNode, before: $('#cResign', root).nextSibling, cls: 'sm',
+        can: () => (S.dead ? 'This table is closed' : S.puzzle ? 'Not available in puzzles.' : S.watch ? 'Stop watching the engines first.' : S.cashed ? 'This game was already cashed out: start a new game.' : !S.hist.length ? 'Play at least one move first.' : null),
+        confirm: () => (S.over ? null : 'Cash out and end this game? It counts as a resignation: the position is scored on a collectible voucher and cannot be resumed.'),
+        snapshot: () => { const r = gone() ? S.res : null; let result = 'cashed'; if (r) { const won = (r.result === '1-0' && S.human === 0) || (r.result === '0-1' && S.human === 1); result = r.result === '1/2-1/2' ? 'draw' : won ? 'win' : r.reason === 'resignation' ? 'resigned' : 'loss'; } return { result, reason: r ? r.reason : '', plies: S.hist.length, level: S.level, levels: LEVELS.length, levelName: LEVELS[S.level].n, seconds: (Date.now() - S.vt0) / 1000, color: S.human ? 'Black' : 'White' }; },
+        settle: (v) => { S.cashed = true; if (!S.over) { S.token++; S.busy = false; S.over = true; S.res = { cashed: true }; brain.reset(); setStatus('Cashed out', 'Voucher ' + v.serial); $('#cThink', root).textContent = ''; render(); } },
+        after: () => ({ title: 'Cashed out', sub: 'Your game was scored and printed on a collectible voucher. Score vouchers cannot be redeemed for credits.', actions: [{ label: 'New game', cls: 'gold', run: (close) => { close(); newGame(S.human); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+    }
     S.cleanup = () => { S.dead = true; if (lookSub) lookSub(); brain.destroy(); removeEventListener('keydown', keys); if (S.modal) S.modal.remove(); const d = S.drag; if (d && d.el) d.el.remove(); };
     mount.state = S;
     $('#cTilt', root).setAttribute('aria-pressed', String(S.tilt)); $('#stage3d', root).classList.toggle('tilt', S.tilt);

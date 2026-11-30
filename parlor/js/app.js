@@ -82,6 +82,6 @@
     $('#bankReset').addEventListener('click', () => { bank.reset(); $('#bankMenu').hidden = true; });
     document.addEventListener('click', (e) => { if (!e.target.closest('#bankMenu')) $('#bankMenu').hidden = true; });
     addEventListener('hashchange', route);
-    if (P.look) P.look.init(); paintSound(); paintBank(); route();
+    if (P.look) P.look.init(); if (P.voucher && P.voucher.init) P.voucher.init(); paintSound(); paintBank(); route();
   };
 })();

@@ -25,7 +25,7 @@
     /* ---------- game state ---------- */
     function save() { if (D.over) { try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } return; } try { localStorage.setItem(SAVE, JSON.stringify({ st: D.st, elapsed: D.elapsed })); } catch (e) { /* ignore */ } }
     function newGame(seed, draw) {
-      closeCascade(); D.draw = draw || D.draw; D.st = S.deal(seed || ((Math.random() * 1e6) | 0) + 1, D.draw); D.undo = []; D.sel = null; D.hint = null; D.over = false; D.elapsed = 0; D.t0 = 0; sfx.shuffle(10); render(true); stats(); save();
+      closeCascade(); D.cashed = false; D.draw = draw || D.draw; D.st = S.deal(seed || ((Math.random() * 1e6) | 0) + 1, D.draw); D.undo = []; D.sel = null; D.hint = null; D.over = false; D.elapsed = 0; D.t0 = 0; sfx.shuffle(10); render(true); stats(); save();
     }
     const stats = () => { $('#sScore', root).textContent = D.st.score; $('#sMoves', root).textContent = D.st.moves; $('#sTime', root).textContent = fmtTime(D.elapsed); $('#sSeed', root).textContent = 'Deal #' + D.st.seed; $('#sAuto', root).hidden = !S.allUp(D.st) || D.over; root.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.d === D.st.draw))); };
     D.timer = setInterval(() => { if (D.t0 && !D.over && !D.dead && !document.hidden) { D.elapsed++; $('#sTime', root).textContent = fmtTime(D.elapsed); } }, 1000);
@@ -135,6 +135,15 @@
     root.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => { sfx.click(); try { localStorage.setItem('parlor.sol.draw', b.dataset.d); } catch (e) { /* ignore */ } newGame(0, +b.dataset.d); }));
     const keys = (e) => { if (e.target.closest('input,select,textarea')) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } else if (e.key === 'h' || e.key === 'H') showHint(); else if (e.key === 'n' || e.key === 'N') newGame(); };
     addEventListener('keydown', keys); addEventListener('resize', () => { if (!D.dead && D.st) render(); });
+    if (P.voucher && P.voucher.attach) {   // Cash out: ends the deal and prints the score on a collectible voucher (voucher.js)
+      P.voucher.attach({ game: 'solitaire', host: $('#sRe', root).parentNode, before: $('#sRe', root).nextSibling,
+        can: () => (D.dead ? 'This table is closed' : D.cashed ? 'This game was already cashed out: start a new one.' : !D.st || D.st.moves < 1 ? 'Make a move first.' : null),
+        confirm: () => (D.over ? null : 'Cash out and end this game? Your score is printed on a collectible voucher and the deal is closed.'),
+        snapshot: () => ({ score: D.st.score, moves: D.st.moves, seconds: D.elapsed, found: D.st.found.reduce((a, f) => a + f.length, 0), won: S.won(D.st), seed: D.st.seed, draw: D.st.draw }),
+        settle: () => { D.cashed = true; if (!D.over) { D.over = true; D.sel = null; D.hint = null; save(); render(); stats(); } },
+        after: () => ({ title: 'Cashed out', sub: 'Your game was scored and printed on a collectible voucher. Score vouchers cannot be redeemed for credits.', actions: [{ label: 'New game', cls: 'gold', run: (close) => { close(); newGame(); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+    }
     D.cleanup = () => { D.dead = true; clearInterval(D.timer); closeCascade(); removeEventListener('keydown', keys); const g = document.querySelector('.solghost'); if (g) g.remove(); };
     mount.state = D;
     let resumed = false; try { const sv = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (sv && sv.st && sv.st.tab && sv.st.tab.length === 7 && S.cardsOf(sv.st).length === 52 && !S.won(sv.st)) { D.st = sv.st; D.draw = sv.st.draw; D.elapsed = sv.elapsed || 0; D.t0 = D.elapsed ? 1 : 0; resumed = true; } } catch (e) { /* start fresh */ }

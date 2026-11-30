@@ -23,7 +23,7 @@
     const T = $('#pT', root), act = $('#pAct', root), msgEl = (a, b) => { const m = $('#pMsg', root); if (m) m.innerHTML = a + (b ? '<small>' + b + '</small>' : ''); };
 
     function newTournament() {
-      S.t = new PK.Table({ players: SEATS.map((s) => ({ name: s.name, human: s.human, style: s.style })), stack: 1500, rng: Math.random, handsPerLevel: 6 }); S.logIdx = 0; S.wait = null; S.revealed = false; S.winners = []; S.place = 0; S.token = (S.token || 0) + 1; $('#pLog', root).innerHTML = ''; sfx.shuffle(8); loop(S.token);
+      S.t = new PK.Table({ players: SEATS.map((s) => ({ name: s.name, human: s.human, style: s.style })), stack: 1500, rng: Math.random, handsPerLevel: 6 }); S.logIdx = 0; S.wait = null; S.revealed = false; S.winners = []; S.place = 0; S.bestHand = ''; S.bestScore = -1; S.cashed = false; S.token = (S.token || 0) + 1; $('#pLog', root).innerHTML = ''; sfx.shuffle(8); loop(S.token);
     }
     const addLog = (html) => { const l = $('#pLog', root), p = el('p', '', html); l.appendChild(p); l.scrollTop = l.scrollHeight; };
     const seatName = (i) => S.t.players[i].name;
@@ -105,7 +105,7 @@
       if (alive()) gameOver();
     }
     async function showResult() {
-      const t = S.t, r = t.result; drain(); S.revealed = !r.uncontested; S.winners = Array.from(new Set(r.pots.flatMap((p) => p.winners)));
+      const t = S.t, r = t.result; drain(); const mine = r.hands && r.hands[S.human]; if (mine && mine.score > S.bestScore) { S.bestScore = mine.score; S.bestHand = mine.name; } S.revealed = !r.uncontested; S.winners = Array.from(new Set(r.pots.flatMap((p) => p.winners)));
       if (!r.uncontested) { const win = S.winners[0], hand = r.hands[win]; S.winCards = new Set(t.board.concat(t.players[win].hole).map(K.id)); }
       render({}); const lines = [];
       for (const pot of r.pots) { const names = pot.winners.map(seatName).join(' and '); lines.push(names + ' win' + (pot.winners.length === 1 ? 's' : '') + ' ' + P.fmt(pot.amount)); }
@@ -128,6 +128,17 @@
     $('#pOddsBtn', root).addEventListener('click', (e) => { S.odds = !S.odds; e.currentTarget.textContent = S.odds ? 'On' : 'Off'; e.currentTarget.setAttribute('aria-pressed', S.odds); sfx.click(); odds(); });
     const keys = (ev) => { if (!S.wait || ev.target.closest('input')) return; if (ev.key === 'f' || ev.key === 'F') { const b = act.querySelector('.btn.red'); if (b) b.click(); } else if (ev.key === 'c' || ev.key === 'C') { const b = act.querySelector('.btn.green'); if (b) b.click(); } else if (ev.key === 'Enter') { const b = act.querySelector('.btn.gold'); if (b) b.click(); } };
     addEventListener('keydown', keys);
+    if (P.voucher && P.voucher.attach) {   // Cash out: ends the tournament and prints your chips on a score voucher; chips already in the pot are forfeited (voucher.js)
+      const pl = () => S.t.players[S.human], host = $('#pNew', root).parentNode;
+      const cb = P.voucher.attach({ game: 'poker', host, before: $('#pNew', root).nextElementSibling,
+        can: () => (S.dead ? 'This table is closed' : S.cashed ? 'This tournament was already cashed out: start a new one.' : null),
+        confirm: () => (S.t.over() ? null : 'Cash out and end this tournament? Your chips are printed on a collectible voucher.' + (pl().bet > 0 ? ' The ' + P.fmt(pl().bet) + ' you already put in the pot is forfeited.' : '')),
+        snapshot: () => ({ chips: pl().stack, hands: S.t.handNo, best: S.bestHand, won: S.t.over() && !pl().out, out: !!pl().out }),
+        settle: (v) => { S.cashed = true; S.token++; S.wait = null; act.innerHTML = ''; if (S.modal) { S.modal.remove(); S.modal = null; } render(); msgEl('Cashed out', 'Voucher ' + v.serial); const nb = el('button', 'btn gold', 'New tournament'); nb.type = 'button'; nb.addEventListener('click', () => { sfx.click(); newTournament(); }); act.appendChild(nb); },
+        after: () => ({ title: 'Cashed out', sub: 'Your tournament result was printed on a collectible voucher. Score vouchers cannot be redeemed for credits.', actions: [{ label: 'New tournament', cls: 'gold', run: (close) => { close(); newTournament(); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+      cb.button.style.cssText = 'width:100%;margin-top:8px';
+    }
     S.cleanup = () => { S.dead = true; S.token++; if (S.modal) S.modal.remove(); removeEventListener('keydown', keys); };
     mount.state = S; window.__pk = { S, PK }; newTournament();
   }

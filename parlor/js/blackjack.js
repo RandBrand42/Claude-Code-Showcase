@@ -100,7 +100,7 @@
         h.badge = r.result === 'win' || r.result === 'blackjack' ? 'win' : r.result === 'push' ? 'push' : 'lose'; h.note = r.result === 'blackjack' ? '+' + P.fmt(Math.floor(h.bet * 1.5)) : r.result === 'win' ? '+' + P.fmt(h.bet) : r.result === 'push' ? 'Push' : '-' + P.fmt(h.bet);
         if (r.mult > 0) wins++; if (r.result === 'blackjack') bjHit = true; if (!best || r.mult > best) best = r.result; h.bet = 0;
       }
-      S.sess.net += net; S.sess.rounds++; S.sess.wins += wins;
+      S.sess.net += net; S.sess.rounds++; S.sess.wins += wins; S.sess.big = Math.max(S.sess.big || 0, net);
       const headline = bjHit ? 'Blackjack!' : net > 0 ? 'You win ' + P.fmt(net) : net < 0 ? (S.hands.every((h) => B.value(h.cards, h.split).bust) ? 'Bust' : 'Dealer wins') : 'Push';
       msg(headline, net > 0 ? 'Paid to your credits' : net < 0 ? 'Lost ' + P.fmt(-net) : 'Bet returned');
       if (bjHit) { sfx.blackjack(); if (P.fx) { P.fx.fireworks(3); P.fx.confetti(70); } } else if (net > 0) { sfx.win(1); sfx.chips(6); if (P.fx) P.fx.burst(innerWidth / 2, innerHeight * 0.6, { n: 40, speed: 6, ring: 120 }); } else if (net < 0) { if (S.hands.every((h) => B.value(h.cards, h.split).bust)) sfx.bust(); else sfx.lose(); } else sfx.push();
@@ -108,6 +108,15 @@
     }
     $('#bjHintBtn', root).addEventListener('click', (e) => { S.hint = !S.hint; e.currentTarget.textContent = S.hint ? 'On' : 'Off'; e.currentTarget.setAttribute('aria-pressed', S.hint); sfx.click(); draw(); });
     const unsub = (n) => { if (S.phase === 'bet') draw(); }; bank.subs.add(unsub);
+    if (P.voucher && P.voucher.attach) {   // Cash out: the whole balance leaves the table as a credit voucher and the session ends (voucher.js)
+      const pn = el('div', 'panel vcashpanel'); pn.innerHTML = '<div class="micro">Cash out</div><p>Take your whole balance off the table as a collectible voucher and end the session. Redeem it later from the Voucher box.</p>'; const side = $('.bjside', root); side.insertBefore(pn, side.firstChild);
+      P.voucher.attach({ game: 'blackjack', host: pn,
+        can: () => (S.dead ? 'This table is closed' : S.phase !== 'bet' ? 'Finish the hand first: your chips are on the table.' : bank.amt < 1 ? 'Nothing to cash out: your balance is 0.' : null),
+        snapshot: () => ({ balance: bank.amt, rounds: S.sess.rounds, wins: S.sess.wins, net: S.sess.net, big: S.sess.big || 0 }),
+        settle: (v) => { S.bet = 0; bank.add(-v.value); S.sess = { net: 0, rounds: 0, wins: 0, best: 0, big: 0 }; msg('Session ended', 'Voucher ' + v.serial + ' printed'); draw(); },
+        after: (v) => ({ title: 'Session ended', sub: 'You cashed out ' + P.fmt(v.value) + ' play credits. The balance is on this voucher: redeem it from the Voucher box, or take a new buy-in.', actions: [{ label: 'New buy-in (10,000)', cls: 'gold', run: (close) => { if (bank.amt === 0) bank.reset(); close(); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+    }
     S.cleanup = () => { S.dead = true; S.wait = null; bank.subs.delete(unsub); };
     mount.state = S; draw(); window.__bj = { S, B };
   }

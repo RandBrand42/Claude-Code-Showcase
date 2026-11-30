@@ -197,6 +197,14 @@
     const keys = (e) => { if (e.code === 'Space' && !e.target.closest('input,select,textarea,button')) { e.preventDefault(); spinClick(); } }; addEventListener('keydown', keys);
     bank.subs.add(() => { if (!S.dead) controls(); });
 
+    if (P.voucher && P.voucher.attach) {   // Cash out: the balance becomes a credit voucher; only between rounds, so winnings are always paid first (voucher.js)
+      P.voucher.attach({ game: 'slots', bare: true, cls: 'smallbtn', host: $('.hudbox.r', root),
+        can: () => (S.dead ? 'This machine is closed' : S.busy || S.roundOwed > 0 ? 'Wait for the spin or feature to finish: your winnings are paid first.' : bank.amt < 1 ? 'Nothing to cash out: your balance is 0.' : null),
+        snapshot: () => ({ balance: bank.amt, spins: S.stats.spins, wagered: S.stats.wagered, won: S.stats.won, best: S.stats.best }),
+        settle: (v) => { S.auto = 0; bank.add(-v.value); S.stats = { spins: 0, wagered: 0, won: 0, best: 0 }; status('SESSION ENDED'); setWin(0); controls(); },
+        after: (v) => ({ title: 'Session ended', sub: 'You cashed out ' + P.fmt(v.value) + ' play credits. The balance is on this voucher: redeem it from the Voucher box, or take a new buy-in.', actions: [{ label: 'New buy-in (10,000)', cls: 'gold', run: (close) => { if (bank.amt === 0) bank.reset(); close(); } }, { label: 'Voucher box', run: () => P.voucher.open() }] }),
+      });
+    }
     function paytable() {
       const b = bet(), m = el('div', 'modal paytable'); const rows = [7, 6, 5, 4, 3, 2, 1, 0].map((s) => `<div class="pty">${svgFor(s)}<div><b>${NAMES[s]}</b>3: ${P.fmt(PRM.pay[s][0] * b)}<br>4: ${P.fmt(PRM.pay[s][1] * b)}<br>5: ${P.fmt(PRM.pay[s][2] * b)}</div></div>`).join('');
       m.innerHTML = `<div class="card"><h3 style="text-align:center">Lantern Link: Joy &amp; Fortune</h3><p style="text-align:center">243 ways, play credits only.<br>Pays shown are <b>per way</b> at your bet of ${P.fmt(b)}; matching symbols must run left to right from reel 1.</p><div class="ptgrid">${rows}
@@ -209,7 +217,8 @@
       m.addEventListener('click', (e) => { if (e.target === m || e.target.closest('[data-x]')) m.remove(); }); document.body.appendChild(m); S.modal = m;
     }
 
-    S.cleanup = () => { S.dead = true; clearTimeout(S.ambT); if (DRs) DRs.stop(); cancelAnimationFrame(S.tickRaf); cancelAnimationFrame(fxRaf); removeEventListener('keydown', keys); S.loop && S.loop(); if (S.modal) S.modal.remove(); P.$$('.jpshow').forEach((e) => e.remove()); if (S.roundOwed > 0) bank.add(S.roundOwed); saveMeters(); };
+    S.casino = P.casino && P.casino.attach ? P.casino.attach(root) : null;   // the toggleable casino-lobby background (casino.js)
+    S.cleanup = () => { S.dead = true; if (S.casino) { S.casino.cleanup(); S.casino = null; } clearTimeout(S.ambT); if (DRs) DRs.stop(); cancelAnimationFrame(S.tickRaf); cancelAnimationFrame(fxRaf); removeEventListener('keydown', keys); S.loop && S.loop(); if (S.modal) S.modal.remove(); P.$$('.jpshow').forEach((e) => e.remove()); if (S.roundOwed > 0) bank.add(S.roundOwed); saveMeters(); };
     mount.state = S; setGrid(SL.drawGrid(rng, 'base')); S.base = S.cur; controls(); ticker(); ambient(); window.__sl = { S, SL, doSpin, runHold, runFree, jackpotShow, setGrid, spinReels };
   }
   P.register({ id: 'slots', name: 'Slots', tag: 'Hold & Spin · Free Games · Jackpots', desc: 'Lantern Link: a 243-ways slot with Hold & Spin, Free Games with doubled wilds, four progressive jackpots, synthesized sound and a simulated 92% return. Play credits only.', hue: 8, usesBank: true, art, mount, unmount() { if (mount.state) mount.state.cleanup(); mount.state = null; window.__sl = null; } });

@@ -1,0 +1,126 @@
+/* PARLOR - voucher.css : the Voucher box button, the ticket printer overlay, the thermal-paper ticket, the box drawer, the confirm dialog and the
+ * Cash out button. Everything uses the shared custom properties (--brass, --line, --ink ...); the 3D look is the extra layer under body[data-look="3d"]. */
+.toast { z-index: 130; }
+body.vopen { overflow: hidden; }
+
+/* ---- top-bar button with a count badge ---- */
+.vbtn { position: relative; }
+.vbtn .vbadge { position: absolute; right: -5px; top: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: linear-gradient(180deg, #ffe3a0, #d9a550); color: #2b1c05; font: 800 10.5px/18px var(--mono); text-align: center; box-shadow: 0 0 0 2px #0b0910; }
+.vbtn svg { fill: none; }
+
+/* ---- Cash out button inside the games ---- */
+.vcash { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.btn.vcash { border-color: rgba(231, 184, 106, .55); color: var(--brass2); background: rgba(231, 184, 106, .1); }
+.btn.vcash:hover:not(.off) { background: rgba(231, 184, 106, .22); }
+.vcash.off { opacity: .45; cursor: not-allowed; }
+.btn.vcash.sm { min-height: 32px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+.vcashpanel { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.vcashpanel p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink2); }
+.smallbtn.vcash svg { flex: none; }
+
+/* ---- overlays ---- */
+.vmodal { position: fixed; inset: 0; z-index: 110; display: grid; place-items: center; padding: 14px; background: rgba(5, 3, 9, .78); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); animation: vfade .25s ease both; }
+@keyframes vfade { from { opacity: 0; } to { opacity: 1; } }
+.vpanel { position: relative; width: min(420px, 100%); max-height: calc(100dvh - 28px); overflow: auto; overscroll-behavior: contain; border-radius: 20px; padding: 18px 18px 0; background: linear-gradient(180deg, #1d1826, #130f1a); border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .7); text-align: center; animation: vpop .35s var(--ease) both; }
+.vpanel.small { width: min(400px, 100%); padding-bottom: 0; }
+@keyframes vpop { from { transform: translateY(14px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.vhead { padding-bottom: 12px; }
+.vkick { margin: 0 0 6px; font: 700 10.5px var(--ui); letter-spacing: .26em; color: var(--brass); }
+.vpanel h2 { margin: 0 0 4px; font: 700 28px var(--display); }
+.vsub, .vpanel p { color: var(--ink2); font-size: 13.5px; margin: 0 0 12px; }
+.vnote { min-height: 40px; margin: 10px 4px 0 !important; font-size: 12.5px !important; line-height: 1.45; color: var(--ink3) !important; }
+.vact { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 12px 0 16px; background: linear-gradient(180deg, transparent, #130f1a 24%); }
+.vact .btn { min-height: 40px; padding: 0 16px; }
+
+/* ---- the printer: a slot at the top, paper feeds out of it in steps ---- */
+.vprinter { position: relative; height: 62px; margin: 4px -6px 0; border-radius: 14px 14px 10px 10px; background: linear-gradient(180deg, #4b4656 0%, #2b2733 40%, #1a1720 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), inset 0 -3px 6px rgba(0, 0, 0, .5), 0 8px 18px rgba(0, 0, 0, .5); display: flex; align-items: center; gap: 10px; padding: 0 16px; text-align: left; z-index: 2; }
+.vled { width: 10px; height: 10px; border-radius: 50%; background: #5a4a2c; box-shadow: 0 0 0 2px rgba(0, 0, 0, .4); flex: none; }
+.vled.busy { background: #ffb347; box-shadow: 0 0 10px 2px rgba(255, 179, 71, .8); animation: vblink .3s steps(2) infinite; }
+.vled.ok { background: #4fd28a; box-shadow: 0 0 10px 2px rgba(79, 210, 138, .7); }
+@keyframes vblink { 50% { opacity: .35; } }
+.vlabel { font: 700 10.5px var(--mono); letter-spacing: .2em; color: #b9b1c6; }
+.vgrille { flex: 1; height: 12px; margin-left: 6px; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .55) 0 2px, transparent 2px 6px); border-radius: 3px; opacity: .7; }
+.vslot { position: absolute; left: 14px; right: 14px; bottom: 9px; height: 9px; border-radius: 5px; background: #050408; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .18); }
+.vfeed { position: relative; z-index: 1; margin: -9px 0 0; padding: 0 16px 26px; overflow: hidden; display: flex; justify-content: center; }
+.vpaper { --p: 1; --r: 0deg; width: min(320px, 100%); transform: translateY(calc(-103% * (1 - var(--p)))) rotate(var(--r)); transform-origin: 50% 0; transition: transform .08s linear; will-change: transform; }
+.vpaper.instant, .vpaper.done { transition: none; }
+
+/* ---- the ticket ---- */
+.vtix { position: relative; display: block; width: 100%; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
+.vtix svg { display: block; width: 100%; height: auto; }
+.vtix .v3d { opacity: 0; }
+body[data-look="3d"] .vtix .v3d { opacity: 1; }
+body[data-look="3d"] .vpaper .vtix { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .25)) drop-shadow(0 3px 0 rgba(0, 0, 0, .28)) drop-shadow(0 18px 16px rgba(0, 0, 0, .55)); }
+body[data-look="3d"] .vpaper.done .vtix, body[data-look="3d"] .vpaper.instant .vtix { transform: perspective(1100px) rotateX(3deg) rotateZ(-.4deg); transform-origin: 50% 0; }
+body[data-look="3d"] .vprinter { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -4px 8px rgba(0, 0, 0, .55), 0 3px 0 #0d0b11, 0 12px 0 -2px rgba(0, 0, 0, .35), 0 22px 30px rgba(0, 0, 0, .6); }
+body[data-look="3d"] .vpanel { box-shadow: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 4px 0 #0b0910, 0 40px 90px rgba(0, 0, 0, .75); }
+.vtix[data-tier="4"] { filter: drop-shadow(0 0 12px rgba(255, 120, 60, .35)) drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
+.vtix[data-tier="3"] { filter: drop-shadow(0 0 10px rgba(140, 220, 255, .3)) drop-shadow(0 8px 10px rgba(0, 0, 0, .45)); }
+
+/* ---- the voucher box drawer ---- */
+.vbox { place-items: stretch end; padding: 0; }
+.vdrawer { width: min(600px, 100vw); height: 100dvh; display: flex; flex-direction: column; background: linear-gradient(180deg, #1a1522, #110d17); border-left: 1px solid var(--line); box-shadow: -30px 0 80px rgba(0, 0, 0, .6); animation: vslide .3s var(--ease) both; }
+@keyframes vslide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.vdh { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.vdh h2 { margin: 0; font: 700 24px var(--display); }
+.vscroll { flex: 1; overflow: auto; padding: 14px 18px 8px; overscroll-behavior: contain; }
+.vstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vstats > div { padding: 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line); }
+.vstats .wide { grid-column: 1 / -1; }
+.vstats small { display: block; font: 600 10px var(--ui); letter-spacing: .16em; text-transform: uppercase; color: var(--ink3); }
+.vstats b { font: 700 17px var(--mono); color: var(--brass2); overflow-wrap: anywhere; }
+.vcoll { margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: rgba(231, 184, 106, .07); border: 1px solid rgba(231, 184, 106, .22); }
+.vcoll p { margin: 0 0 8px; font-size: 13.5px; color: var(--ink2); }
+.vcoll ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.vdot { display: flex; flex-direction: column; align-items: center; gap: 3px; opacity: .38; filter: grayscale(1); }
+.vdot.on { opacity: 1; filter: none; color: var(--brass2); }
+.vdot span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px dashed var(--line); }
+.vdot.on span { border: 1px solid rgba(231, 184, 106, .6); background: rgba(231, 184, 106, .14); }
+.vdot b { font: 600 10px var(--ui); letter-spacing: .02em; }
+.vcoll .vtiers { margin: 9px 0 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.vt { padding: 2px 8px; border-radius: 999px; font: 600 11px var(--ui); border: 1px solid var(--line); color: var(--ink2); }
+.vt i { font: 700 11px var(--mono); font-style: normal; color: var(--ink); }
+.vt0 { border-color: #b4662b; } .vt1 { border-color: #a7b0bd; } .vt2 { border-color: #e8ad2d; } .vt3 { border-color: #8fe3ff; } .vt4 { border-color: #ff6a3c; }
+.vtools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.vchips { display: flex; flex-wrap: wrap; gap: 5px; }
+.vchip { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, .05); font-size: 12.5px; color: var(--ink2); }
+.vchip i { font: 700 11px var(--mono); font-style: normal; opacity: .75; }
+.vchip[aria-pressed="true"] { background: rgba(231, 184, 106, .2); border-color: rgba(231, 184, 106, .6); color: var(--brass2); }
+.vsort { font-size: 12.5px; color: var(--ink3); display: inline-flex; align-items: center; gap: 6px; }
+.vsort select { background: #1d1826; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font: inherit; }
+.vgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px; align-items: start; }
+.vitem { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vcell { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 6px; transition: transform .25s var(--ease); }
+.vcell:hover, .vcell:focus-visible { transform: translateY(-4px) rotate(-.6deg); }
+.vcap { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--ink2); }
+.vcap .btn { min-height: 30px; padding: 0 8px; font-size: 12px; }
+.vst { font: 600 11px var(--ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink3); }
+.vst.done { color: var(--green); }
+.vmore { text-align: center; margin: 14px 0 0; }
+.vempty { text-align: center; padding: 22px 10px 10px; }
+.vempty h3 { margin: 10px 0 6px; font: 700 21px var(--display); }
+.vempty p { max-width: 46ch; margin: 0 auto; font-size: 13.5px; line-height: 1.55; color: var(--ink2); }
+.vemptyart { width: 92px; height: 120px; margin: 0 auto; border-radius: 4px 4px 0 0; background: linear-gradient(180deg, #fcf7e6, #eee3c2); opacity: .55; clip-path: polygon(0 0, 100% 0, 100% 94%, 90% 100%, 80% 94%, 70% 100%, 60% 94%, 50% 100%, 40% 94%, 30% 100%, 20% 94%, 10% 100%, 0 94%); position: relative; }
+.vemptyart::before { content: ""; position: absolute; left: 14px; right: 14px; top: 30px; height: 36px; background: repeating-linear-gradient(90deg, #2a251f 0 2px, transparent 2px 4px, #2a251f 4px 5px, transparent 5px 8px); opacity: .5; }
+.vfine { margin: 16px 0 4px !important; font-size: 11.5px !important; color: var(--ink3) !important; text-align: center; }
+.vfoot { display: flex; gap: 8px; justify-content: space-between; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(0, 0, 0, .25); }
+body[data-look="3d"] .vdrawer { box-shadow: -2px 0 0 rgba(255, 255, 255, .05) inset, -40px 0 90px rgba(0, 0, 0, .7); }
+body[data-look="3d"] .vstats > div, body[data-look="3d"] .vcoll { box-shadow: 0 1px 0 rgba(255, 255, 255, .07) inset, 0 6px 14px rgba(0, 0, 0, .25); }
+body[data-look="3d"] .vcell .vtix { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .2)) drop-shadow(0 8px 8px rgba(0, 0, 0, .5)); }
+
+/* ---- confirm dialog sits above everything ---- */
+.vconfirm { z-index: 120; }
+.vconfirm .vpanel h2 { font-size: 23px; }
+.vconfirm .vpanel p { font-size: 14px; }
+
+@media (max-width: 560px) {
+  /* the extra top-bar button must not squeeze the game tabs out on a phone: tighten the tool row a little */
+  .top .tools { gap: 5px; } .top .tools .iconbtn { width: 32px; height: 32px; } .top .lookseg button { padding: 6px 8px; } .top .chipbank { padding: 5px 10px 5px 6px; font-size: 13px; gap: 6px; }
+  .vpanel { padding: 14px 12px 0; border-radius: 16px; } .vpanel h2 { font-size: 24px; }
+  .vfeed { padding: 0 10px 22px; } .vprinter { margin: 4px -2px 0; }
+  .vdrawer { width: 100vw; border-left: 0; }
+  .vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; } .vfoot { padding-left: 58px; }   /* leave room for the floating Showcase button at the bottom left */
+  .vcoll ul { gap: 3px; } .vdot span { width: 30px; height: 30px; } .vdot b { font-size: 9px; }
+  .vact .btn { flex: 1 1 40%; padding: 0 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .vmodal, .vpanel, .vdrawer { animation: none; } .vpaper { transition: none; } .vled.busy { animation: none; } .vcell:hover, .vcell:focus-visible { transform: none; } }

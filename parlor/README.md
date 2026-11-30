@@ -34,9 +34,13 @@ On phones the board now stays pinned at the top while the move list scrolls bene
 
 ### The fire dragon
 
-Big moments in the slot are marked by a procedural **fire-breathing dragon** drawn on a canvas: a body that slithers along its path (tapered tube, scales, dorsal spikes, legs and claws, a tail flame), a detailed head with horns, whiskers, a mane of flame and a jaw that opens, and fire from a particle system with additive blending (white-hot to smoke). It flies across the machine when Hold & Spin starts, loops in purple for Free Games and retriggers, sweeps over Big, Mega and Super wins (with a wall of flame for the larger ones), and takes over the screen for the jackpots (two dragons and fireworks for the GRAND). In the 3D look a small dragon also drifts across an idle cabinet now and then. The other games share a particle layer for fireworks, confetti and sparkles on checkmates, blackjacks, crowns, foundation moves and tournament wins.
+Big moments in the slot are marked by a procedural **fire dragon** drawn on canvases (no images). It was rebuilt to look premium rather than flat: each body segment is a pre-rendered, lit cross-section (overlapping scale rows with per-scale colour, specular and rim light, a darker belly with lighter ventral plates, an ember-lit underside) mapped onto the segment; coils that cross are depth-sorted with contact shadows; dorsal spines carry a translucent veined membrane; clawed legs, a slit-pupil eye, brow ridge, teeth, horns with a gradient and cheek frills sit on a pre-rendered head; whiskers, beard and a mane of living flame are verlet chains; and fire light from the mouth, mane and wake is composited onto the body so highlights follow the flames. Five palettes can be chosen per flight (`palette: 'crimson' | 'jade' | 'obsidian' | 'ivory' | 'amethyst'`; the old `hue` option still works, so the purple Free Games dragon is amethyst), and each carries its own fire colours.
 
-![Dragon](screenshots/slots-dragon.png)
+The fire is one struct-of-arrays particle pool advected by curl noise (flames on a white-hot to orange to red to smoke ramp, sparks, embers, smoke, glows), long wake ribbons trailing from the tail and body, a breath cone with turbulence and sparks when the jaw opens, fireball impacts with shockwave rings and a lingering glow, a half-resolution additive fire layer with a downscaled bloom and a fake heat-glow flutter. A frame-time governor scales the particle budget and drops the optional passes if frames take too long, and prefers-reduced-motion draws a calm static glow instead. The shared `fx.js` layer got multi-stage fireworks (peony, chrysanthemum with glitter tails, willow, ring, crackle, palm, double break), flutter confetti with streamers, a gold coin shower, a sparkle shower and screen-edge glow flashes. API: `Parlor.dragon.create(canvas)` / `overlay(z)` with `fly / wall / fireball / breathe / stop` (unchanged callers keep working), `setQuality`, and `debug.step / bench` for deterministic screenshots. Tests: `node parlor/tests/dragon.test.mjs` (palettes, paths, verlet stability, spine, ribbon geometry, particle pool, governor, firework plans).
+
+**Not verified:** real GPU speed (headless software rendering measured about 3 ms of command time per frame for a dragon with breath and about 13 ms with a full-width flame wall on top, but those numbers do not include GPU raster and the test browser ran at about 1 fps, so the governor was exercised only in unit tests), and how the dragon *animates* to a person: every picture was taken by stepping the simulation deterministically. The heat shimmer does not distort the page behind it (a canvas overlay cannot); it flutters the glow. Whisker and mane motion was judged from still frames.
+
+![Dragon](screenshots/slots-dragon.png) ![Jade dragon](screenshots/slots-dragon-jade.png) ![Breath and fireball](screenshots/slots-dragon-breath.png)
 
 ## The six games
 
@@ -54,6 +58,25 @@ Slots also has four cabinet themes (see above), for example:
 ![Jade Dragon](screenshots/slots-jade.png)
 
 Blackjack and Slots share one play-credit bank (10,000 to start, reset any time from the credit chip). Poker uses its own tournament chips.
+
+## Cash out and the voucher box
+
+Every game has a **Cash out** button (a ticket icon) that ends the game and prints a collectible **voucher**. It is play credits only: a voucher has no cash value and nothing here can be exchanged for anything real.
+
+![Voucher printing](screenshots/voucher-print.png)
+
+| Game | What Cash out does | Voucher type |
+|---|---|---|
+| **Blackjack**, **Slots** | Takes your whole balance off the table, sets it to zero and ends the session (a "Session ended" panel offers *New buy-in (10,000)* or the *Voucher box*). Disabled with a tooltip while chips are on the table, while a slot spin or feature is running (winnings are always paid first) and when the balance is 0. No confirmation, because it can be undone. | **Credit voucher**: worth the balance, redeemable **once** from the box |
+| **Chess**, **Checkers** | Asks "Cash out and end this game?"; a running game counts as a resignation, a finished one keeps its real result. Prints result, moves, engine level, time. Points: win 200 to 800, draw 100 to 300, otherwise 20 to 100, scaled by the engine level. | **Score voucher** (collectible only) |
+| **Poker** | Ends the tournament; prints your chips, hands played and best hand (chips already in the pot are forfeited, as if you folded). | Score voucher |
+| **Solitaire** | Closes the deal; prints score, moves, time and foundation cards. | Score voucher |
+
+A score voucher can never be redeemed for credits. Redeeming a credit voucher marks it in storage first (re-reading storage so a second tab cannot redeem it again, then reading a claim token back), then adds the credits; cash out followed by redeem returns exactly the same number of credits.
+
+**Printing.** A ticket printer with a slot feeds a thermal-paper ticket out in 16 ratchet steps (composed from the existing `tick`, `click`, `crown` and `chips` sounds, so the 45-sound test is unchanged), then a confirm chime. The ticket is one SVG: game icon, big value, dashed rules, a real **Code 128 B barcode** of the serial (with checksum), a QR-*like* block pattern seeded from the serial (decoration, not a scannable QR code), perforated notches, a torn edge, the legal line "PLAY CREDITS - NO CASH VALUE", and a **foil edge by rarity**: Bronze, Silver, Gold, Platinum, Dragon (by value for the game, raised by achievements such as winning a tournament or a game). `prefers-reduced-motion` shows the ticket instantly; the 3D look adds shadow and curl, the 2D look keeps it flat.
+
+**Voucher box** (the ticket button with a count badge in the top bar, on every page): a drawer with totals (vouchers, credits issued, best), a collection line ("4 of 6 games collected" with a dot per game and a count per rarity), filter by game, sort (newest, highest value, rarest), click to enlarge, **Redeem**, **Save as image** (the ticket drawn to a canvas, downloaded as a PNG), **Delete** (confirm) and **Clear box** (confirm, warns about unredeemed credits), **Export all as JSON**. Keyboard: focus is trapped in the dialog, `Esc` closes the top layer, everything has an aria label. Vouchers live in `localStorage` under `parlor.v2.vouchers` (capped at 200, oldest redeemed or score voucher is dropped first; a box full of unredeemed credit vouchers refuses a new one rather than lose credits; corrupt or oversized data is ignored).
 
 ## Sound
 
@@ -77,6 +100,18 @@ A 5-reel, 3-row, 243-ways game (symbols pay left to right from reel 1).
 
 **Names and trademarks.** The mechanics (hold-and-spin orbs, free games, progressive meters) are common to the whole "link" family of machines. The title, symbols, artwork, numbers and sounds are original; no commercial game's name, art or audio is used. "Dragon Link" and "Happy and Prosperous" are trademarks of their owner and appear nowhere in the product. **If this proof of concept ever became a real standalone product, it would need legal and regulatory review** (gambling regulation in each market, certified RNG and maths, responsible-gaming tools, age verification) that this showcase deliberately does not attempt.
 
+### Casino-lobby background (Slots)
+
+![Casino lobby](screenshots/slots-casino.png) ![Phone width](screenshots/slots-casino-mobile.png)
+
+Behind the cabinet, `js/casino.js` (namespace `Parlor.casino`) draws a luxury casino floor on one canvas, no images or libraries: marble floor with a burgundy runner and reflections, coffered ceiling, brass pillars, sparkling chandeliers, and eight receding rows of machines in six builds (tall curved-glass video slot, three-reel mechanical with a lever, banked slant-top, wide-area carousel with a ticking LED jackpot sign, ultra-wide dual screen, candy-themed). Reels spin and stop left to right at staggered times, win lights flash, buttons flicker, marquees scroll, patrons sit, walk and cheer, and now and then a far machine fires a jackpot light bar. The layout is seeded and deterministic (`Parlor.casino.create(canvas, {seed})` returns `{start, stop, setEnabled, stats}`; `stats()` reports machine counts per build, layers and blur per depth).
+
+Depth of field is a continuous thin-lens function of distance (zero at the cabinet's focus plane, softer in front, rising behind it), not buckets. Each depth row is drawn to its own off-screen slice, blurred by its own radius with `ctx.filter` (or a down/up-scale fallback when the browser lacks it), tinted by atmospheric haze, given bokeh discs for its lights and composited far to near with a small mouse/scroll parallax. Far slices render at lower resolution and 6 fps; the nearest at 30. It pauses when the tab is hidden or Slots is left, draws one still frame under reduced motion, caps the pixel ratio at 1.5 and removes every listener, timer and canvas on unmount.
+
+Toggle: the **Casino lobby** pill beside (desktop) or under (phone) the cabinet, or **Style > Background**. The choice is remembered under `parlor.v2.casino`; with no choice made it is on in the 3D look and off in 2D. `tests/casino.test.mjs` covers determinism, six builds, bounds, strictly rising blur and the reel timeline.
+
+**Not verified:** frame rate and smoothness on a real GPU (the test browser is software-rendered and ran at a few frames per second; per-composite cost was measured there, not the felt smoothness), how the animation looks to a person in motion, Safari/Firefox (the `ctx.filter` fallback was only exercised by forcing it in Chromium and looks coarser), and a real phone: at 375px the cabinet fills the width, so the lobby shows only in the margins and below it.
+
 ## Controls
 
 | Where | Keys and gestures |
@@ -95,6 +130,8 @@ js/app.js             game registry, hash router (#chess ...), play-credit bank,
 js/sfx.js             every sound, synthesized (tones, filtered noise, bells, reverb send, limiter) + six sound packs
 js/look.js            2D/3D switch, per-game themes, card-back and sound-pack choices (the Style panel)
 js/fx.js              shared particle layer: bursts, confetti, fireworks, sparkles
+js/voucher-core.js    cash-out vouchers, pure logic: serials, Code 128 encoder/decoder, rarity, validation, redeem-once store, per-game summaries
+js/voucher.js         the ticket (SVG), printer overlay, Voucher box drawer, confirm dialog, the Cash out button; css/voucher.css
 js/pieces3d.js        3D chess pieces: SDF ray marcher (worker), sprite cache
 js/dragon.js          the procedural fire-breathing dragon and its flame particles
 js/cards.js           decks, seeded shuffles, hand-drawn SVG playing cards, eight card backs
@@ -126,8 +163,11 @@ Each game is split into a **pure core** (no DOM, runs under node, fully unit-tes
 | Interfaces | Each game was driven in headless Edge with real mouse events (click, drag, double-click) and screenshotted at desktop and phone width: 0 console errors, no sideways scrolling. Credit accounting was checked to the credit over played blackjack rounds and forced slot features. |
 | Sound | 45 sounds x 6 packs = 270 of 270 renders measured offline: audible, finite, below 0 dBFS, fade out. |
 | 3D look layer | `tests/look.test.mjs` (657 checks): every card back is a complete, self-contained SVG with unique gradient ids; every theme variable is read by the stylesheets, every theme's card back exists; all 48 chess sprites (4 materials x 12 pieces) render in about 1.6 s in node, fill a sensible part of the frame, stand on the base line, are not clipped, keep the right height order (pawn shortest, king tallest), turned pieces are left-right symmetric and the knight is not, white is lighter than black, and rendering is deterministic. In the browser: 2D to 3D and back, every theme, every game and the dragon were driven and screenshotted at desktop and phone width with 0 console errors; the pinned board does not move the page when stepping through moves (checked by reading `scrollY`). |
+| Vouchers | `tests/voucher.test.mjs` (57 checks): serial format, determinism and mod-97 check; the 107 Code 128 patterns (widths, uniqueness), checksum by hand, encode-decode round trip for 300 serials, a flipped module is caught; QR-like block structure; rarity thresholds and floors; value validation; corrupt, oversized, legacy and hostile stored data; the 200 cap and its eviction order; redeem-once including a second "tab" and an overwritten claim; cash out then redeem conserves the credits over 1,000 random balances; summary builders for all six games with zero balance, negative net and junk input. In headless Edge, all six games were cashed out through their real buttons (balance, refusal mid-hand and mid-spin, confirm dialogs, game ended, voucher stored, PNG export decoded), a blackjack voucher was redeemed to the exact credit and a second redeem was refused, at desktop and 390 px phone width, 0 console errors. |
 
 ## What was NOT verified
+
+- **Vouchers:** the barcode is a genuine Code 128 B encoding that round-trips through our own decoder, but it was never scanned with a real scanner or phone; the QR-like block is not a QR code. The ratchet sound and chime are composed from existing sounds and were never listened to. Redeeming from two real browser tabs at the same instant was only tested with a simulated second store sharing one storage (a very narrow race between the read, the write and the read-back remains possible; credits are then lost rather than duplicated). The downloaded PNG and JSON files were checked as blobs (type, size, decoded dimensions), not opened from the browser's download folder. Real touch input, Safari and Firefox, and a screen reader were not tried. When `localStorage` is blocked the box falls back to memory for the session.
 
 - The 3D pieces, the dragon and the particle effects were judged from headless screenshots (software rendering). Frame rate on a real GPU, and how the dragon *animates* (as opposed to individual frames), were not watched by a person.
 - Generating a piece set takes about 1.6 s in node and about 3 s in the test browser while other work was running; on a real machine it should be faster, but it was not measured there. The 2D glyph pieces show until the 3D set is ready.
