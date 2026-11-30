@@ -1,0 +1,10 @@
+{
+  "name": "Chronicle",
+  "kind": "Engines",
+  "hue": 15,
+  "order": 16,
+  "tagline": "Git, rebuilt in your browser",
+  "description": "Git re-implemented from scratch: SHA-1, DEFLATE, objects, delta-compressed packfiles, Myers diff, three-way merge, rebase, stash, bisect and a reflog, behind a terminal and an animated commit graph. Click any hash to take the object apart; export a .tar that real git opens.",
+  "tech": ["SHA-1", "DEFLATE", "Packfiles", "Myers diff", "Three-way merge", "SVG graph"],
+  "added": "2026-11-29"
+}
