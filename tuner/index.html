@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuner - pitch detection, spectrogram and instrument tuners</title>
+<meta name="description" content="A microphone tuner with YIN and McLeod pitch detection, a live spectrogram, guitar, bass, ukulele and voice modes, and a demo mode that needs no microphone. Audio never leaves your device.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121316'/%3E%3Cpath d='M10 5v9a6 6 0 0 0 12 0V5M16 20v8' stroke='%23ff9a3c' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/tuner.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the tuner</a>
+
+<header class="top">
+  <a class="brand" href="." aria-label="Tuner">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect width="32" height="32" rx="8" class="logo-bg"/><path d="M10 5v9a6 6 0 0 0 12 0V5M16 20v8" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>
+    <b>Tuner</b>
+  </a>
+  <div class="chip" id="srcChip" data-s="idle" role="status"><i class="led"></i><span id="srcText">No input selected</span></div>
+  <div class="grow"></div>
+  <div class="srcBtns" role="group" aria-label="Audio input">
+    <button class="btn" id="btnMic" type="button" title="Use the microphone (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Microphone</span></button>
+    <button class="btn" id="btnDemo" type="button" title="Demo instrument, no microphone needed (D)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Demo</span></button>
+    <button class="btn" id="btnFile" type="button" title="Analyse an audio file (O)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>Audio file</span></button>
+    <button class="btn stop" id="btnStop" type="button" title="Stop and release the input (Esc)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button>
+  </div>
+  <button class="ib" id="btnTheme" type="button" aria-label="Theme: automatic" title="Theme (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+  <button class="ib" id="btnHelp" type="button" aria-label="Keyboard shortcuts and help" title="Help (?)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8M12 17h.01"/></svg></button>
+</header>
+
+<div class="bar" id="demoBar" hidden>
+  <span class="tag">Demo source</span>
+  <label>Instrument <select id="demoKind" aria-label="Demo instrument"></select></label>
+  <label>Detune <input id="demoDetune" type="range" min="-50" max="50" step="1" value="0" aria-label="Demo detune in cents"><output id="demoDetuneOut" for="demoDetune">auto</output></label>
+  <label class="chk"><input id="demoAuto" type="checkbox" checked> Auto detune</label>
+  <label class="chk"><input id="demoHold" type="checkbox"> Sustain one note (12 s)</label>
+  <label>Play note <select id="demoNote" aria-label="Demo note"></select></label>
+  <button class="btn sm" id="demoPlay" type="button">Play</button>
+  <button class="btn sm" id="demoNext" type="button" title="Skip to the next note">Next</button>
+  <label class="chk"><input id="demoHear" type="checkbox"> Hear it</label>
+  <span class="now" id="demoNow" aria-live="off"></span>
+</div>
+<div class="bar" id="fileBar" hidden>
+  <span class="tag">Audio file</span><b id="fileName" class="fname"></b>
+  <button class="btn sm" id="filePlay" type="button" aria-label="Pause">Pause</button>
+  <input id="fileSeek" type="range" min="0" max="1000" value="0" aria-label="Position in the file"><span class="mono" id="fileTime">0:00</span>
+  <label class="chk"><input id="fileLoop" type="checkbox" checked> Loop</label>
+  <label class="chk"><input id="fileHear" type="checkbox" checked> Hear it</label>
+</div>
+
+<main id="main" class="grid">
+  <section class="card tuner" aria-label="Tuner">
+    <div class="modes" role="tablist" aria-label="Tuner mode">
+      <button role="tab" id="tabChromatic" data-mode="chromatic" aria-selected="true" type="button">Chromatic</button>
+      <button role="tab" id="tabInstrument" data-mode="instrument" aria-selected="false" tabindex="-1" type="button">Instrument</button>
+      <button role="tab" id="tabVoice" data-mode="voice" aria-selected="false" tabindex="-1" type="button">Voice</button>
+    </div>
+
+    <div class="readout" id="readout">
+      <div class="note"><span id="noteName" aria-hidden="true">&ndash;</span><sub id="noteOct" aria-hidden="true"></sub></div>
+      <div class="nums">
+        <div class="hz"><b id="hzVal">&mdash;</b><span> Hz</span></div>
+        <div class="tgt" id="tgtVal">play a note</div>
+        <div class="cents" id="centsVal" data-s="none">&mdash;</div>
+      </div>
+    </div>
+
+    <div class="gaugeBox">
+      <canvas id="gauge" role="img" aria-label="Tuning needle: cents sharp or flat of the target note"></canvas>
+      <button class="mini" id="gaugeStyle" type="button" title="Switch between needle and strobe (N)">Needle</button>
+    </div>
+
+    <div class="est" aria-label="Detector readouts">
+      <div class="confbox"><span class="lbl">Confidence</span><div class="meter" role="meter" aria-label="Pitch confidence" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="conf"><i id="confFill"></i><u id="confMark"></u></div><b class="mono" id="confVal">0%</b></div>
+      <div class="dets"><div class="det" id="detYin"><span>YIN</span><b class="mono" id="yinF">&mdash;</b><em class="mono" id="yinC"></em></div><div class="det" id="detMpm"><span>McLeod</span><b class="mono" id="mpmF">&mdash;</b><em class="mono" id="mpmC"></em></div></div>
+    </div>
+
+    <div class="mpanel" id="panelInstr" hidden>
+      <div class="row">
+        <label>Instrument <select id="instrument" aria-label="Instrument"></select></label>
+        <label>Tuning <select id="tuning" aria-label="Tuning"></select></label>
+        <label class="chk"><input id="autoString" type="checkbox" checked> Auto-detect string</label>
+      </div>
+      <div class="strings" id="strings" role="group" aria-label="Strings"></div>
+    </div>
+    <div class="mpanel" id="panelVoice" hidden>
+      <div class="row">
+        <label>Scale <select id="scale" aria-label="Scale"></select></label>
+        <label>Root <select id="scaleRoot" aria-label="Scale root note"></select></label>
+      </div>
+      <div class="vib" id="vib"><span class="lbl">Vibrato</span><b class="mono" id="vibRate">&mdash;</b><b class="mono" id="vibExt"></b><em id="vibNote">sing a held note</em></div>
+    </div>
+
+    <details class="settings" open>
+      <summary>Tuning settings</summary>
+      <div class="sgrid">
+        <div class="a4">
+          <span class="lbl" id="a4lbl">A4 reference</span>
+          <div class="step" role="group" aria-labelledby="a4lbl"><button type="button" class="mini" id="a4dn" aria-label="Lower A4 by 1 Hz">&minus;</button><input id="a4" type="number" min="415" max="466" step="0.5" value="440" aria-label="A4 reference frequency in Hz"><button type="button" class="mini" id="a4up" aria-label="Raise A4 by 1 Hz">+</button><span class="u">Hz</span></div>
+          <input id="a4r" type="range" min="415" max="466" step="1" value="440" aria-label="A4 reference slider">
+        </div>
+        <label>Temperament <select id="temperament" aria-label="Temperament"></select></label>
+        <label>Key (tonic) <select id="tonic" aria-label="Temperament key"></select></label>
+        <label>Transposition <select id="transpose" aria-label="Transposition"></select></label>
+        <label>Note names <select id="accidental" aria-label="Accidentals"><option value="sharp">Sharps (C&sharp;)</option><option value="flat">Flats (D&flat;)</option></select></label>
+        <label>Sensitivity <input id="gate" type="range" min="-70" max="-25" step="1" value="-50" aria-label="Noise gate in dBFS"><output id="gateOut" for="gate">-50 dB</output></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="card viz" aria-label="Visualisation">
+    <div class="vtools">
+      <div class="vtabs" role="tablist" aria-label="Visualisation">
+        <button role="tab" data-view="spectrogram" aria-selected="true" type="button">Spectrogram</button>
+        <button role="tab" data-view="trace" aria-selected="false" tabindex="-1" type="button">Pitch trace</button>
+        <button role="tab" data-view="spectrum" aria-selected="false" tabindex="-1" type="button">Spectrum</button>
+        <button role="tab" data-view="wave" aria-selected="false" tabindex="-1" type="button">Waveform</button>
+      </div>
+      <div class="vopts" id="vopts">
+        <label>Range <select id="range" aria-label="Frequency range"><option value="guitar">Guitar 60-2000 Hz</option><option value="voice">Voice 80-4000 Hz</option><option value="bass">Bass 30-1000 Hz</option><option value="wide">Wide 30-8000 Hz</option></select></label>
+        <label>Colours <select id="cmap" aria-label="Colour map"><option value="inferno">Inferno</option><option value="viridis">Viridis</option></select></label>
+        <label>Dynamic range <select id="dbspan" aria-label="Dynamic range"><option value="60">60 dB</option><option value="80" selected>80 dB</option><option value="100">100 dB</option></select></label>
+        <label class="chk"><input id="harm" type="checkbox" checked> Harmonics</label>
+        <span class="cbar" id="cbar" aria-hidden="true"></span>
+      </div>
+    </div>
+    <div class="canvasBox" id="canvasBox">
+      <canvas id="vizCanvas" role="img" aria-label="Spectrogram: frequency on a logarithmic axis against time, with the detected pitch overlaid"></canvas>
+      <div class="landing" id="landing">
+        <div class="lcard">
+          <h2>What do you want to tune with?</h2>
+          <p>Tuner listens to a sound, finds its pitch and shows how far it is from the nearest note. Pick an input to begin. Everything is analysed inside this page.</p>
+          <div class="lbtns">
+            <button class="btn big primary" id="lMic" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Use the microphone</button>
+            <button class="btn big" id="lDemo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Try the demo, no microphone</button>
+            <button class="btn big" id="lFile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg>Open an audio file</button>
+          </div>
+          <p class="fine">You can also drop an audio file anywhere on this page.</p>
+        </div>
+      </div>
+      <div class="banner" id="banner" role="alert" hidden></div>
+    </div>
+  </section>
+
+  <section class="card practice" aria-label="Practice">
+    <div class="pp" id="ppTone">
+      <h3>Reference tone</h3>
+      <div class="row">
+        <div class="step" role="group" aria-label="Reference note"><button class="mini" id="toneDn" type="button" aria-label="Note down a semitone">&minus;</button><output class="toneName" id="toneName">A4</output><button class="mini" id="toneUp" type="button" aria-label="Note up a semitone">+</button></div>
+        <span class="mono dim" id="toneHz">440.00 Hz</span>
+      </div>
+      <div class="row">
+        <label>Wave <select id="toneWave" aria-label="Waveform"><option>sine</option><option>triangle</option><option>sawtooth</option></select></label>
+        <label>Level <input id="toneLevel" type="range" min="0" max="1" step="0.01" value="0.4" aria-label="Tone level"></label>
+      </div>
+      <div class="row"><button class="btn sm primary" id="tonePlay" type="button">Play tone</button><button class="btn sm" id="toneDrone" type="button">Drone</button><span class="dim fine" id="toneNote">Level is capped to protect your ears.</span></div>
+    </div>
+    <div class="pp" id="ppGame">
+      <h3>Hold the note</h3>
+      <div class="gameTop"><div class="ring"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="rbg"/><circle cx="32" cy="32" r="27" class="rfg" id="ringFg"/></svg><b class="mono" id="holdTime">0.0</b></div>
+        <div class="gstats"><div><span>Score</span><b class="mono" id="gScore">0</b></div><div><span>Holds</span><b class="mono" id="gHolds">0</b></div><div><span>Combo</span><b class="mono" id="gCombo">0</b></div></div></div>
+      <p class="fine" id="gameMsg">Stay within &plusmn;5 cents of the note for 3 seconds. Needs a pitch: start the demo, a microphone or a file.</p>
+      <div class="row"><button class="btn sm" id="gameReset" type="button">Reset score</button><span class="fine dim" id="gameLast"></span></div>
+    </div>
+    <div class="pp wide" id="ppHist">
+      <h3>Session history <span class="sample" id="histSample">sample data</span></h3>
+      <canvas id="histCanvas" role="img" aria-label="Session history chart"></canvas>
+      <div class="legend"><span><i class="sw a"></i>Score</span><span><i class="sw o"></i>Time within &plusmn;5 cents</span><span class="dim" id="histNote"></span></div>
+      <table class="sr" id="histTable"><caption>Session history</caption><thead><tr><th>Date</th><th>Mode</th><th>Score</th><th>Within 5 cents</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</main>
+
+<div id="live" class="sr" aria-live="polite" aria-atomic="true"></div>
+
+<dialog id="intro" aria-labelledby="introTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="introTitle">Before the microphone turns on</h2>
+    <p class="lead">Tuner needs your microphone to hear an instrument or your voice. Here is exactly what happens, so you can decide.</p>
+    <ul class="facts">
+      <li><b>What is captured.</b> Sound from your microphone, only while Tuner is listening. The browser shows its own recording indicator for as long as that is true.</li>
+      <li><b>Where it goes.</b> Nowhere. The audio is analysed in this tab, in real time, and discarded a fraction of a second later. Nothing is recorded, saved or uploaded, and this app makes no network requests at all.</li>
+      <li><b>How to stop or revoke.</b> Press <kbd>Stop</kbd> (or <kbd>Esc</kbd>) at any time: the microphone is released immediately. To withdraw permission, click the lock or tune icon at the left of the address bar, choose Microphone, and set it to Block or Reset.</li>
+      <li><b>No microphone? No problem.</b> The demo instrument and audio files use everything Tuner has, with no microphone at all.</li>
+    </ul>
+    <p class="envline" id="introEnv"></p>
+    <div class="err" id="introErr" role="alert" hidden></div>
+    <div class="dbtns">
+      <button class="btn big primary" id="introAllow" type="submit" value="allow">Continue: the browser will ask</button>
+      <button class="btn big" id="introDemo" type="submit" value="demo">Use the demo instead</button>
+      <button class="btn big" id="introFile" type="submit" value="file">Open an audio file</button>
+      <button class="btn big ghost" id="introCancel" type="submit" value="cancel">Not now</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="helpTitle">Keyboard shortcuts</h2>
+    <div class="keys">
+      <div><kbd>Space</kbd> Freeze or resume the display</div><div><kbd>M</kbd> Microphone (explains first)</div>
+      <div><kbd>D</kbd> Demo instrument on / off</div><div><kbd>O</kbd> Open an audio file</div>
+      <div><kbd>Esc</kbd> Stop the input / close dialogs</div><div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Chromatic / Instrument / Voice</div>
+      <div><kbd>V</kbd> Next visualisation</div><div><kbd>N</kbd> Needle / strobe</div>
+      <div><kbd>[</kbd> <kbd>]</kbd> A4 reference &minus;1 / +1 Hz</div><div><kbd>T</kbd> Theme: auto, light, dark</div>
+      <div><kbd>&larr;</kbd> <kbd>&rarr;</kbd> Previous / next string (Instrument)</div><div><kbd>P</kbd> Reference tone on / off</div>
+      <div><kbd>G</kbd> Reset the hold-the-note game</div><div><kbd>?</kbd> This help</div>
+    </div>
+    <h3>How it works</h3>
+    <p class="fine">Two independent estimators run on every 10 ms hop: <b>YIN</b> (difference function, cumulative mean normalisation, threshold, parabolic interpolation) and the <b>McLeod pitch method</b> (normalised square difference). Their results are fused, then median-filtered with octave-jump rejection. Analysis runs in an AudioWorklet for the microphone and on the main thread for the demo and files. The spectrogram is a Hann-windowed FFT shown on a logarithmic frequency axis.</p>
+    <h3>Audio self-test</h3>
+    <p class="fine">Renders a test tone offline (no microphone, no sound) through the real analysis worklet, the tone generator and the file decoder, and reports what this browser does.</p>
+    <div class="row"><button class="btn sm" id="selfTest" type="button">Run self-test</button><span class="fine dim" id="stBackend"></span></div>
+    <ul class="st" id="stOut" aria-live="polite"></ul>
+    <div class="dbtns"><button class="btn big primary" type="submit" value="close">Close</button></div>
+  </form>
+</dialog>
+
+<input type="file" id="fileIn" accept="audio/*" hidden>
+<div class="dropveil" id="dropVeil" hidden><div>Drop an audio file to analyse it</div></div>
+
+<script src="js/core/fft.js"></script>
+<script src="js/core/notes.js"></script>
+<script src="js/core/pitch.js"></script>
+<script src="js/core/synth.js"></script>
+<script src="js/core/spectro.js"></script>
+<script src="js/core/practice.js"></script>
+<script src="js/core/mic.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+<script src="../assets/showcase-nav.js" data-pos="top-center" data-compact="true" data-offset="0,11" data-pos-mobile="bottom-right" data-offset-mobile="8,8"></script>
+</body>
+</html>

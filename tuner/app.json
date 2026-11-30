@@ -1,0 +1,10 @@
+{
+  "name": "Tuner",
+  "kind": "Audio",
+  "hue": 28,
+  "order": 13,
+  "tagline": "A tuner that shows its working",
+  "description": "A microphone tuner with two independent pitch detectors (YIN and McLeod), a live log-frequency spectrogram, guitar, bass, ukulele and voice modes with vibrato readout, three temperaments, and a demo instrument so it works without a microphone. Audio is analysed in the page and never leaves the device.",
+  "tech": ["Web Audio", "AudioWorklet", "YIN + McLeod pitch detection", "Radix-2 FFT", "Canvas spectrogram"],
+  "added": "2026-11-29"
+}
