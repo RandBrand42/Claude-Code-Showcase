@@ -57,10 +57,9 @@
   function toggleRec() {
     if (!powered) return;
     if (R.Rec.active) {
-      const r = R.Rec.stop();
       ui.locked = false;
       $('#lcdMsg').classList.remove('rec');
-      if (r) ui.toast('Saved ' + r.name + '  (' + r.secs.toFixed(1) + ' s, ' + (r.bytes / 1048576).toFixed(1) + ' MB)');
+      R.Rec.stop().then((r) => { if (r) ui.toast('Saved ' + r.name + '  (' + r.secs.toFixed(1) + ' s, ' + (r.bytes / 1048576).toFixed(1) + ' MB)'); });
     } else if (R.Rec.start()) {
       ui.locked = true;
       $('#lcdMsg').classList.add('rec');
@@ -238,6 +237,7 @@
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC({ latencyHint: 'interactive' });
     E.init(ctx);
+    R.Rec.prepare();     // load the AudioWorklet recorder module in the background (falls back to ScriptProcessor)
     try { await ctx.resume(); } catch (e) { /* the page may already be running */ }
     R.Visuals.attach(E.nodes);
     R.Clock.start();

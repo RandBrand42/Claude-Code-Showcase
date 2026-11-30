@@ -214,7 +214,22 @@
       }
       return R.Seq.serializePat(pat);
     });
-    return { v: 1, name: base.name, params, song: { cur: base.song.cur, mute: Object.assign({}, base.song.mute), pats } };
+    const snap = { v: 1, name: base.name, params, song: { cur: base.song.cur, mute: Object.assign({}, base.song.mute), pats } };
+    avoidClashes(snap, S, barLen);
+    return snap;
+  }
+
+  /** Long-gate styles (Ambient, Strings, Piano) let a note ring over the next ones. Where that would clash (minor 2nd,
+   *  tritone, major 7th between the held note, its chord stack and the new notes) the held note is cut off just before
+   *  the new onset. Nothing else about the note changes. Chord stacks themselves are made safe in R.Consonance.chordOffsets. */
+  function avoidClashes(snap, S, barLen) {
+    const C = R.Consonance, p = snap.params, iv = R.SCALES[p.scale].iv;
+    const seq = R.CHAINS[p.chain].seq;
+    const ctx = { steps: S, order: null, barSteps: barLen, beatSteps: barLen === 12 ? 4 : barLen / 4,
+      snapNote: (n) => C.snapToScale(n, iv), chordOffsets: (pitch) => C.chordOffsets(pitch, iv, p.chord) };
+    // patterns that play one after another use the chain order; with the chain off each pattern loops on its own
+    const orders = seq ? [seq] : [0, 1, 2, 3].map((i) => [i]);
+    for (const order of orders) { ctx.order = order; C.trimOverlaps(snap, ctx); }
   }
 
   /* =====================================================================================

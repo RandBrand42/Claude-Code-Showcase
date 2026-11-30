@@ -31,33 +31,14 @@
   /* ---------- scale helpers ---------- */
   const scaleIV = () => R.SCALES[P.scale].iv;
   /** Nearest in-scale note to semitone offset n (ties resolve downward). */
-  function snap(n) {
-    const oct = Math.floor(n / 12), pc = n - oct * 12;
-    let best = 0, bd = 99;
-    for (const s of scaleIV().concat([12])) {
-      const d = Math.abs(s - pc);
-      if (d < bd) { bd = d; best = s; }
-    }
-    return oct * 12 + best;
-  }
+  const snap = (n) => R.Consonance.snapToScale(n, scaleIV());
   const notePitch = (step) => (P.lock ? snap(step.note) : step.note);
   const midiOf = (n) => 48 + P.root + 12 * P.seqOct + n;
 
-  /** Semitone offsets stacked above a step note for the chord option, chosen to stay in the current scale. */
+  /** Semitone offsets stacked above a step note for the chord option. The voicing rules live in consonance.js: every voice
+   *  stays in the scale where it can and never forms a minor 2nd / tritone / major 7th with the note (see that file). */
   function chordOffsets(n) {
-    if (!P.chord) return [0];
-    const iv = scaleIV(), rel = ((n % 12) + 12) % 12;
-    const has = (d) => iv.indexOf((rel + d) % 12) >= 0;
-    const pick = (list) => { for (const d of list) if (has(d)) return d; return list[0]; };
-    const third = pick([3, 4]), fifth = pick([7, 6, 8]);
-    switch (P.chord) {
-      case 1: return [0, fifth];
-      case 2: return [0, third, fifth];
-      case 3: return [0, third, fifth, pick([10, 11, 9])];
-      case 4: return [0, pick([2, 1, 3]), fifth];
-      case 5: return [0, pick([5, 4, 6]), fifth];
-      default: return [0, 12];
-    }
+    return R.Consonance.chordOffsets(n, scaleIV(), P.chord);
   }
 
   /* ---------- sequencer transport ---------- */

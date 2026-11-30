@@ -7,6 +7,9 @@
   Loads only the audio engine, sequencer, presets and style code (no UI), and exposes two functions on window:
 
     verifyLogic()                      -> { fails: [...], checks: n }      musical invariants, no audio
+    verifyConsonance()                 -> { strong, weak, rows, fails }    interval clashes, every song x style x step
+                                                                           (also drawn as a table below on load; the same
+                                                                           check runs in Node: tests/consonance.test.mjs)
     renderOffline(opts)                -> Promise<metrics>                 renders audio offline and measures it
          opts: { factory: index | song: id, style: id, secs, steps: stepsIndex }
 
@@ -16,8 +19,11 @@
 -->
 </head>
 <body>
-<pre id="out">Resonance verification page. Call verifyLogic() / renderOffline() from the console.</pre>
+<pre id="out">Resonance verification page. Call verifyLogic() / verifyConsonance() / renderOffline() from the console.</pre>
+<h3 style="font:600 14px system-ui">Consonance report (every song x style x step)</h3>
+<div id="consonance" style="font:12px ui-monospace,Consolas,monospace">computing...</div>
 <script src="../js/core.js"></script>
+<script src="../js/consonance.js"></script>
 <script src="../js/engine.js"></script>
 <script src="../js/seq.js"></script>
 <script src="../js/presets.js"></script>
@@ -234,6 +240,39 @@
     }
     return { fails, report };
   };
+
+  /* ---------------- consonance: minor 2nds, tritones and major 7ths between melody and everything sounding ---------------- */
+  const METER = { '4/4': [16, 4], '3/4': [12, 4], '3/8': [6, 2] };
+  window.verifyConsonance = function () {
+    const C = R.Consonance, ids = ['original'].concat(R.Style.list.map((s) => s.id));
+    const rows = ids.map((id) => ({ style: id, melody: 0, voices: 0, strong: 0, weak: 0, examples: [] }));
+    for (const song of R.Songs.list) {
+      ids.forEach((id, k) => {
+        R.Songs.load(song.id);
+        if (id !== 'original') R.Style.apply(id);
+        const snapshot = R.Presets.snapshot(), m = METER[song.meter] || [16, 4], seq = R.CHAINS[snapshot.params.chain].seq;
+        const res = C.analyse(snapshot, { steps: R.STEPS[snapshot.params.steps], order: seq || [snapshot.song.cur], barSteps: m[0], beatSteps: m[1],
+          snapNote: (n) => R.Seq.snap(n), chordOffsets: (p) => R.Seq.chordOffsets(p) });
+        const r = rows[k]; r.melody += res.melodyNotes; r.voices += res.voices; r.strong += res.strong; r.weak += res.weak;
+        for (const c of res.clashes) if (c.strong && r.examples.length < 3) r.examples.push(song.id + ': ' + c.text);
+      });
+    }
+    R.Songs.load(R.Songs.list[0].id);
+    const strong = rows.reduce((n, r) => n + r.strong, 0), weak = rows.reduce((n, r) => n + r.weak, 0);
+    return { strong, weak, rows, fails: strong ? [strong + ' strong-beat clash(es)'] : [] };
+  };
+  (function drawConsonance() {
+    const host = document.getElementById('consonance');
+    try {
+      const res = window.verifyConsonance();
+      const td = (v, bad) => '<td style="text-align:right;padding:2px 10px' + (bad ? ';color:#b00020;font-weight:700' : '') + '">' + v + '</td>';
+      host.innerHTML = '<table><tr><th style="text-align:left">style</th><th>melody notes</th><th>sounding voices</th><th>strong-beat clashes</th><th>weak-beat clashes</th></tr>' +
+        res.rows.map((r) => '<tr><td>' + r.style + '</td>' + td(r.melody) + td(r.voices) + td(r.strong, r.strong) + td(r.weak, r.weak) + '</tr>').join('') +
+        '<tr><td><b>TOTAL</b></td><td></td><td></td>' + td(res.strong, res.strong) + td(res.weak, res.weak) + '</tr></table>' +
+        '<p style="font:600 13px system-ui;color:' + (res.strong ? '#b00020' : '#0a7a2f') + '">' + (res.strong ? 'FAIL: ' + res.strong + ' strong-beat clashes' : 'PASS: 0 strong-beat clashes') + '</p>' +
+        res.rows.filter((r) => r.examples.length).map((r) => '<div>' + r.style + ': ' + r.examples.join(' | ') + '</div>').join('');
+    } catch (e) { host.textContent = 'consonance report failed: ' + e.message; }
+  })();
 
   window.__verifyReady = true;
 })();

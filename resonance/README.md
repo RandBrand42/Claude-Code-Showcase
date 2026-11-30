@@ -38,7 +38,7 @@ RESONANCE is a showcase of what a single folder of plain HTML, CSS and JavaScrip
 
 ![Another patch](screenshots/preset-tape-strings.png)
 
-**Recording**: REC captures the master bus to a lossless 16-bit stereo WAV (a ScriptProcessor tap that exists only while recording) and downloads it.
+**Recording**: REC captures the master bus to a lossless 16-bit stereo WAV and downloads it. Capture runs in an **AudioWorklet** (a processor module built from an inline Blob URL, so there is no extra file), which keeps the take glitch-free when the page is busy. If AudioWorklet is missing or `addModule` fails, the old `ScriptProcessorNode` tap is used instead (`R.Rec.backend` says which). The WAV bytes are produced by `js/wav.js`, a pure encoder and validator.
 
 **Visuals** (all driven by real `AnalyserNode` data, and they "breathe" when silent): phosphor-persistence oscilloscope, log-frequency spectrum with peak hold, scrolling spectrogram, stereo LED meter with clip latch.
 
@@ -86,6 +86,55 @@ purpose: Moonlight Sonata, The Planets, The Four Seasons (long and multi-voice, 
 early jazz titles (their identity is the stride-piano left hand, which this single-voice format cannot honestly carry), and recordings of any kind. If
 you can supply a public-domain score or MIDI file for a tune you want, it can be added and checked the same way.
 
+## Consonance: measuring dissonance instead of hearing it (added in round 4)
+
+The owner heard dissonance after switching genre and nobody could check by ear, so it is now measured. `js/consonance.js` looks at every
+song x style x sequencer step and compares each melody note with everything else that is sounding at that step: the chord stack added by the
+style, the sub oscillator, any oscillator layer that is not a pure octave, and earlier notes whose gate has not ended yet. A pair **clashes**
+when the pitch distance modulo 12 is 1 (minor 2nd, minor 9th), 11 (major 7th) or 6 (tritone). **Strong** steps are beats 1 and 3 of each bar
+plus every chord change (an onset with a new pitch class that lasts at least a beat); anything else is **weak**. Weak-beat clashes are reported
+but do not fail the test (a short off-beat note is treated as a passing tone); the fix aims for zero there too and reached it.
+Run it with `node resonance/tests/consonance.test.mjs` (exit 1 on any strong-beat clash), or open `tests/verify.html` for the table.
+It also includes negative controls, so it is shown to be able to fail.
+
+**Causes found and fixed.**
+1. *Chord stacks.* A stack is built above each melody note. The old picker took a tritone as the "fifth" on the flat-five of the blues scale, a
+   major 7th as the "7th" in major keys (jazz), and a minor 2nd as the "sus2" in Phrygian. Voices now skip any interval of class 1, 6 or 11
+   against the note, prefer the scale, and fall back to the octave, so every stack has the same number of voices as before.
+2. *Long notes ringing over the next ones* (Ambient, Strings, Piano). When letting a held note and its stack ring over the next onset would clash,
+   its gate is cut just before that onset. Only clashing notes are touched (Ambient 32 percent of notes, Strings 15, Piano 7, others 0).
+
+**Numbers** (12 songs, 330 melody notes per style; "voices" counts melody + chord + sub notes and is identical before and after).
+
+| Style | Voices | Strong clashes before -> after | Weak before -> after |
+| --- | --- | --- | --- |
+| Piano / Strings / Harpsichord | 330 | 19 / 31 / 0 -> 0 | 5 / 22 / 0 -> 0 |
+| Jazz | 1320 | 85 -> 0 | 307 -> 0 |
+| Blues | 660 | 2 -> 0 | 8 -> 0 |
+| Rock | 990 | 23 -> 0 | 97 -> 0 |
+| Reggae / House / Synthwave | 1320 | 23 / 23 / 23 -> 0 | 41 / 79 / 97 -> 0 |
+| Funk / Hip-Hop / Trap / Techno | 660 | 0 -> 0 | 0 -> 0 |
+| Ambient | 660 | 132 -> 0 | 454 -> 0 |
+| Original (as loaded) | 330 | 0 -> 0 | 0 -> 0 |
+| **Total** | | **361 -> 0** | **1110 -> 0** |
+
+Audible differences: 7TH stacks now use a minor 7th or major 6th (whichever is in the scale) instead of a major 7th, and a stack on
+a note whose fifth would be a tritone now uses a minor 6th (or a perfect fifth outside the scale). Notes are unchanged.
+
+**What this does NOT prove.** It checks interval rules on the notes the sequencer plays. It does not cover release tails after a gate ends,
+detune and unison spread, the arpeggiator, drum pitches, loudness or taste. Nobody has listened to the result: a style can be free of clashes and
+still sound wrong for its genre, and some clashes are musically legitimate (the checker has no way to know). Restyled notes in Blues are snapped
+to the blues scale before they are checked, as they are when played.
+
+## AudioWorklet recorder and WAV check (added in round 4)
+
+`tests/wav.test.mjs` (63 checks, pure Node) verifies the RIFF / WAVE header (sizes, PCM format 1, channels, sample rate, byte rate, block align,
+bits, data length), clipping of out-of-range, infinite and NaN samples, channel interleaving across chunk boundaries, and that the validator rejects
+corrupt headers. In the headless browser a 3 s take of the app's own demo playback went through the worklet path (`mode: worklet`), parsed as a valid
+48 kHz 16-bit stereo file (peak 0.42, RMS 0.10, not silent), and a pressed REC button produced the same; the ScriptProcessor fallback was forced
+and also produced a valid, non-silent file. **Not verified:** the file:// case, a browser without AudioWorklet (simulated by disabling it, not by
+a real older browser), and listening to the exported file.
+
 ## Run it
 
 Double-click `index.html`. No install, no server. Click **Power on** (browsers require a gesture before audio can start), or *Power on and play the demo loop*. Optional: `python -m http.server` in this folder.
@@ -115,7 +164,10 @@ Double-click `index.html`. No install, no server. Click **Power on** (browsers r
 | `js/seq.js` | Pattern model, scheduler, arpeggiator, latch / live play, scale / chord / Euclid / randomise |
 | `js/presets.js` | Factory patches in compact pattern notation, snapshots, `localStorage`, import / export, A/B |
 | `js/ui.js`, `js/sequi.js`, `js/keys.js` | Knobs and widgets, sequencer grid + piano roll, keyboard and wheels |
-| `js/visuals.js`, `js/recorder.js`, `js/app.js` | Visualisers, WAV recorder, boot / transport / glue |
+| `js/visuals.js`, `js/recorder.js`, `js/app.js` | Visualisers, WAV recorder (AudioWorklet with ScriptProcessor fallback), boot / transport / glue |
+| `js/wav.js` | Pure WAV encoder / validator (browser and Node) |
+| `js/consonance.js` | Pure chord-stack voicing and the consonance checker (browser and Node) |
+| `tests/consonance.test.mjs`, `tests/wav.test.mjs`, `tests/verify.html` | Node tests (also run by `npm test`) and the browser report |
 
 Notable decisions:
 - Envelopes are scheduled as linear attack then `setTargetAtTime` decay / release, and an analytic `envAt()` evaluates the same curve so a release can be scheduled at any future time (the sequencer pre-schedules gates) without reading params back.
@@ -138,7 +190,7 @@ Graphite anodized chassis with brushed-metal streaks (inline SVG turbulence, bak
 - One melodic track only; chord stacks are the way to get harmony. No per-step pitch bend, no song mode beyond chains.
 - Voice stealing is simple (releasing voices first, then oldest); very long releases plus large unison can sound thin when all 8 voices are busy.
 - Unison 7 on two oscillators with pulse waves is CPU heavy on weak machines.
-- Recording uses `ScriptProcessorNode` (deprecated but universal); an AudioWorklet version would be the modern choice.
+- Recording uses an AudioWorklet and falls back to the deprecated `ScriptProcessorNode` only when the worklet cannot load. A take started within a fraction of a second of power-on may lose its first few milliseconds while the worklet module finishes loading.
 - Ideas: per-step parameter locks, swing per track, MIDI input, a second melodic track, undo.
 
 ## Post-Creation Summary
